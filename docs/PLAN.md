@@ -1,6 +1,6 @@
 # 课表 App 基础版实施方案
 
-> 状态：基础版已实现，JVM 单元测试（core 41 + app 10）、Debug 构建与 `lintDebug`（0 errors）通过，并已配置 GitHub Actions CI、MITNC-1.0 许可证与 DSH 徽章；尚未在真机/模拟器上验收界面与桌面小组件。实际运行、测试和已知限制见根目录 `README.md`。
+> 状态：基础版已实现，并已按 `app → data → core` 分层；JVM 单元测试（core 46 + data 5）、Debug 构建与 `data` / `app` 的 `lintDebug`（0 errors）通过，已配置 GitHub Actions CI、MITNC-1.0 许可证与 DSH 徽章。`iosApp/` 只是 SwiftUI 占位，core 仍为 Kotlin/JVM、尚未迁为 KMP；尚未在真机/模拟器上验收界面与桌面小组件。实际运行、测试和已知限制见根目录 `README.md`。
 
 ## 1. 范围与约束
 
@@ -10,18 +10,23 @@
 - 首个适配器：湖州师范大学正方教务（表格页 + 列表页）。解析器只认识 `ZfAdapterConfig`；登录入口、课表路径、第一周、选择器和字段标签都在配置里。
 - BYO API：OpenAI Chat Completions 兼容；默认 DeepSeek `deepseek-flash`，可配置自定义 baseUrl/model；API Key 经 Android Keystore 加密后存储。
 - 小组件：原生 `AppWidgetProvider` + `RemoteViews`，只读本地快照，不发起网络请求。
-- 非目标：社交、成绩、推送运营、批量学校适配、本地 OCR 模型、iOS、多学期/多课表。
+- 非目标：社交、成绩、推送运营、批量学校适配、本地 OCR 模型、完整 iOS 实现（本轮只留 `iosApp/` 占位与 core 端口边界）、多学期/多课表。
 - UI 文案：标题即功能，状态最多一行，只展示必要的错误与操作；不使用营销词、感叹号或破折号后的长解释。
 
 ## 2. 模块与依赖
 
 ```mermaid
 flowchart TD
-    A["app：Compose / Room / DataStore / Hilt / OkHttp / AppWidget"] --> C[":core：纯 Kotlin/JVM"]
+    I["iosApp：SwiftUI 占位，未构建"] -.->|"未来实现 core 端口"| C
+    A["app：Compose / ViewModel / AppWidget / Hilt 入口"] --> C[":core：纯 Kotlin/JVM，模型 / 用例 / 端口"]
+    A --> D[":data：Android 适配库"]
+    D --> C
+    D --> R[(Room courses)]
+    D --> DS[(DataStore settings)]
+    D --> K[Android Keystore]
+    D --> N["OkHttp BYO 客户端"]
+    A --> WEB["WebView 教务直连"]
     A --> B["assets/adapters/*.json：学校入口与选择器配置"]
-    A --> R[(Room courses)]
-    A --> D[(DataStore settings)]
-    A --> K[Android Keystore]
     A --> S[(widget_snapshot SharedPreferences)]
     W[AppWidgetProvider / AlarmManager] --> S
     W --> C
@@ -33,27 +38,46 @@ flowchart TD
     C --> C5["WidgetScheduleResolver + BackupCodec"]
 ```
 
-`:core` 不依赖 Android API。`java.time` 和 Jsoup 仅用于基础版 JVM；后续 KMP 可按现有接口替换为 `kotlinx-datetime` 和 KMP HTML 解析器。
+编译依赖是 `:app → :data → :core`（`app` 也直接依赖 `:core`）。`:core` 不依赖 Android API，只放模型、用例与端口（`CourseRepository`、`SettingsRepository`、`ApiKeyStore`、`ByoRecognizer` 等）；`:data` 实现 Room、DataStore、Keystore、OkHttp、文件与图片适配并提供 Hilt 绑定；`:app` 只保留表现层、`AppViewModel`、Widget 和 Android 宿主。`java.time` 和 Jsoup 仅用于当前 JVM 版 core；后续迁为 KMP 时可按现有端口替换为 `kotlinx-datetime` 等跨平台实现。
 
 ```text
 Course/
 ├── app/
 │   ├── src/main/assets/adapters/huznu_zf.json
 │   ├── src/main/java/com/enderman112/course/
-│   │   ├── data/            Room、DataStore、Repository、Keystore、快照
-│   │   ├── importing/       BYO 模型与流程、OkHttp 客户端、文件与图片工具
 │   │   ├── ui/              home / editor / import / settings / theme
 │   │   ├── widget/          AppWidgetProvider、布局更新、本地闹钟
 │   │   ├── MainActivity.kt、CourseApp.kt、AppViewModel.kt
-│   └── src/test/            BYO 流程与 MockWebServer 客户端测试
+│   └── src/main/res/        主题、组件布局、图标
+├── data/
+│   ├── src/main/java/com/enderman112/course/data/
+│   │   ├── db/              Room AppDatabase、CourseDao、CourseEntity
+│   │   ├── repository/      RoomCourseRepository
+│   │   ├── settings/        DataStoreSettingsRepository
+│   │   ├── security/        KeystoreApiKeyStore
+│   │   ├── adapter/         AdapterConfigSource（读取 app assets）
+│   │   ├── importing/       ImportFileReader、ImagePreparer
+│   │   ├── byo/             OpenAiCompatibleByoRecognizer
+│   │   └── di/              Hilt DataModule、BindingsModule
+│   └── src/test/            OkHttp MockWebServer 客户端测试
 ├── core/
-│   ├── src/main/kotlin/com/enderman112/course/core/...
-│   └── src/test/kotlin/... 周次、冲突、校对、解析、快照、备份、脱敏单测
+│   ├── src/main/kotlin/com/enderman112/course/core/
+│   │   ├── model/、domain/、imports/、zf/、widget/、data/
+│   │   ├── repository/CourseRepository.kt
+│   │   ├── settings/        AppSettings、SettingsRepository
+│   │   ├── security/ApiKeyStore.kt
+│   │   └── byo/             ByoRecognizer 端口、ByoImportFlow
+│   └── src/test/kotlin/     周次、冲突、校对、解析、快照、备份、脱敏、BYO 流程单测
+├── iosApp/
+│   ├── README.md            未来 iOS 接入顺序与端口映射
+│   └── CourseApp/           CourseApp.swift、ContentView.swift（占位，未构建）
 ├── docs/PLAN.md
 ├── README.md
 ├── gradle/libs.versions.toml
 └── settings.gradle.kts、build.gradle.kts、gradlew
 ```
+
+`iosApp/` 不是 Xcode 工程，也没有共享 Kotlin 框架，不参与 Gradle 或 CI。未来 iOS 实现方向（Keychain、URLSession、SQLDelight/Core Data、WidgetKit + App Group）记录在 `iosApp/README.md`；第一步是把 `core` 迁为 KMP（保留 JVM target）并替换 `java.time`、Jsoup。
 
 ## 3. 数据模型
 
@@ -147,7 +171,7 @@ object ScheduleResolver {
 }
 ```
 
-App 层：
+core 端口（Android 实现位于 `:data`，未来 iOS 实现见 `iosApp/README.md`）：
 
 ```kotlin
 interface CourseRepository : ImportStore {
@@ -156,6 +180,16 @@ interface CourseRepository : ImportStore {
     suspend fun add(course: Course): Long
     suspend fun update(course: Course)
     suspend fun delete(id: Long)
+}
+interface SettingsRepository {
+    val settings: Flow<AppSettings>
+    suspend fun current(): AppSettings
+    suspend fun updateSemester(name: String)
+    suspend fun updateFirstWeekStart(date: LocalDate)
+    suspend fun updateWeekStart(isoDay: Int)
+    suspend fun updateTheme(mode: ThemeMode)
+    suspend fun updatePeriods(periods: List<PeriodTime>)
+    suspend fun updateApiConfig(preset: ApiPreset, baseUrl: String, model: String)
 }
 interface ApiKeyStore { fun save(key: String); fun load(): String?; fun clear() }
 data class ByoApiConfig(val baseUrl: String, val apiKey: String, val model: String)
@@ -173,7 +207,7 @@ class ByoImportFlow(private val recognizer: ByoRecognizer) {
 }
 ```
 
-App 状态集中在 `AppViewModel`（课程、导入会话、BYO 配置/失败态、设置），导入统一通过 `ImportCoordinator`；学校配置由 `AdapterConfigSource` 从 assets 加载一次。当前没有单独的 `ImportViewModel`。
+App 状态集中在 `AppViewModel`（课程、导入会话、BYO 配置/失败态、设置），只面向 `:core` 端口；导入统一通过 `ImportCoordinator`。实现绑定由 `:data` 的 Hilt `DataModule` / `BindingsModule` 提供，学校配置由 `:data` 的 `AdapterConfigSource` 从 app assets 加载一次。当前没有单独的 `ImportViewModel`。
 
 ## 5. 导入流程
 
@@ -245,11 +279,12 @@ Room 单事务写入 → 快照更新 → 小组件刷新
 | 阶段 | 产出 | 验收 | 当前状态 |
 |---|---|---|---|
 | P0 方案 | 本文档、任务看板、Gradle 骨架、Git 仓库 | 文档完整；`:core` 构建通过 | 方案与骨架完成；Git 仓库在 P6 初始化 |
-| P1 core | 模型、周次、冲突、校对与导入协调器、正方解析器、BYO 结果解析、快照解析 | `:core:test` 全绿，覆盖周次解析/单双周/冲突/预览不落库/解析器/快照 | 完成，core 41 项通过 |
-| P2 数据层 | Room、DataStore、Repository、Keystore、快照存储与同步、Hilt | `:app:compileDebugKotlin` 或装配测试通过 | 完成，编译通过；连接真实 Keystore 的仪器化测试未做 |
-| P3 导入 | 统一 AppViewModel + ImportCoordinator、WebView 直连、文件/粘贴/JSON、BYO OkHttp 客户端、适配帮助 | BYO 失败回退与不泄漏测试通过 | 完成，app 10 项单测通过；真实 BYO 在线调用未执行 |
+| P1 core | 模型、周次、冲突、校对与导入协调器、正方解析器、BYO 结果解析与流程、快照解析 | `:core:test` 全绿，覆盖周次解析/单双周/冲突/预览不落库/解析器/快照/BYO 回退流程 | 完成，core 46 项通过 |
+| P2 数据层 | Room、DataStore、Repository、Keystore、OkHttp 客户端、文件与图片适配、Hilt 绑定 | `:data:testDebugUnitTest` 与 `:app:compileDebugKotlin` 通过 | 完成，相关实现与 Hilt 绑定位于 `:data`，data 5 项单测通过；连接真实 Keystore 的仪器化测试未做 |
+| P3 导入 | 统一 AppViewModel + ImportCoordinator、WebView 直连、文件/粘贴/JSON、BYO OkHttp 客户端、适配帮助 | BYO 失败回退与不泄漏测试通过 | 完成，5 项 core 流程测试与 5 项 data 客户端测试通过；真实 BYO 在线调用未执行 |
 | P4 UI | 首页周/日视图、拖拽与冲突弹窗、编辑器、导入页/校对页、设置各页 | 可安装启动，主要路径可操作 | 代码与编译完成；未在真机/模拟器上验收 |
 | P5 小组件 | 布局、Provider、闹钟、开机广播 | 模拟器桌面显示，断网/重启 App 后仍显示快照 | 代码与编译完成；缺少可用设备/系统镜像，未实机验收 |
-| P6 发布 | README（运行、测试、限制、下一步）、构建产物、GitHub 公开仓库、CI 与许可证 | `test`、`assembleDebug`、`lint` 与 CI 通过，代码已推送 | 完成：README、Debug APK、51 项单测、`lintDebug`（0 errors）、Android CI、MITNC-1.0 许可证与 DSH 徽章；仓库已推送并公开 |
+| P6 发布 | README（运行、测试、限制、下一步）、构建产物、GitHub 公开仓库、CI 与许可证 | `test`、`assembleDebug`、`lint` 与 CI 通过，代码已推送 | 完成：README、Debug APK、51 项单测、`lintDebug`（0 errors）、Android CI、MITNC-1.0 许可证与 DSH 徽章；仓库已公开 |
+| P7 iOS 准备分层 | core 收拢模型/用例/端口，Android 适配移入 `:data`，`:app` 保留表现层，添加 `iosApp/` SwiftUI 占位与迁移说明 | `app → data → core` 依赖方向清晰；core/data/app 单测与 Debug 构建通过 | 完成；core 仍为 JVM，KMP target、Xcode 工程与 iOS 实现留待后续 |
 
 以上边界与限制已记录在 `README.md`：安卓系统可能延迟非精确本地闹钟；WebView 登录取决于学校页面本身的兼容性；粘贴文本仅支持约定的行格式；截图识别依赖所配置的 BYO 服务；当前没有真机验收。

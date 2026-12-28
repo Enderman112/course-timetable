@@ -84,7 +84,7 @@ import com.enderman112.course.core.model.ScheduleType
 import com.enderman112.course.core.model.WeekCalculator
 import com.enderman112.course.core.model.WeekSpec
 import com.enderman112.course.core.model.weekdayLabel
-import com.enderman112.course.data.AppSettings
+import com.enderman112.course.core.settings.AppSettings
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.LocalDateTime

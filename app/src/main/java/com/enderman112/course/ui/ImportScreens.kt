@@ -81,7 +81,7 @@ import com.enderman112.course.core.model.Course
 import com.enderman112.course.core.model.ScheduleType
 import com.enderman112.course.core.model.WeekSpec
 import com.enderman112.course.core.model.weekdayLabel
-import com.enderman112.course.data.ApiPreset
+import com.enderman112.course.core.settings.ApiPreset
 
 @Composable
 fun ImportScreen(
@@ -889,7 +889,7 @@ private fun BottomReviewBar(
 private fun ReviewEntryCard(
     index: Int,
     entry: ReviewEntry,
-    settings: com.enderman112.course.data.AppSettings,
+    settings: com.enderman112.course.core.settings.AppSettings,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     onEdit: () -> Unit,

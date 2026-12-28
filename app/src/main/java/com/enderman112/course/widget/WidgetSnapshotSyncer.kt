@@ -2,10 +2,10 @@ package com.enderman112.course.widget
 
 import android.content.Context
 import android.util.Log
+import com.enderman112.course.core.repository.CourseRepository
+import com.enderman112.course.core.settings.AppSettings
+import com.enderman112.course.core.settings.SettingsRepository
 import com.enderman112.course.core.widget.WidgetSnapshot
-import com.enderman112.course.data.AppSettings
-import com.enderman112.course.data.CourseRepository
-import com.enderman112.course.data.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

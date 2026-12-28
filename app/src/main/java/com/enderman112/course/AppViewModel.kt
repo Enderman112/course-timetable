@@ -3,6 +3,11 @@ package com.enderman112.course
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.enderman112.course.core.byo.ByoApiConfig
+import com.enderman112.course.core.byo.ByoDefaults
+import com.enderman112.course.core.byo.ByoImportFlow
+import com.enderman112.course.core.byo.ByoOutcome
+import com.enderman112.course.core.byo.ByoRecognizer
 import com.enderman112.course.core.data.CourseBackupCodec
 import com.enderman112.course.core.domain.ConflictDetector
 import com.enderman112.course.core.domain.ScheduleConflict
@@ -17,24 +22,19 @@ import com.enderman112.course.core.imports.ImportTextFormat
 import com.enderman112.course.core.model.Course
 import com.enderman112.course.core.model.PeriodTime
 import com.enderman112.course.core.model.weekdayLabel
+import com.enderman112.course.core.repository.CourseRepository
+import com.enderman112.course.core.security.ApiKeyStore
+import com.enderman112.course.core.settings.ApiPreset
+import com.enderman112.course.core.settings.AppSettings
+import com.enderman112.course.core.settings.SettingsRepository
+import com.enderman112.course.core.settings.ThemeMode
 import com.enderman112.course.core.zf.ZfAdapterConfig
 import com.enderman112.course.core.zf.ZfTimetableParser
 import com.enderman112.course.core.zf.AdaptationReportBuilder
 import com.enderman112.course.core.zf.VisibleTableTextExtractor
-import com.enderman112.course.data.AdapterConfigSource
-import com.enderman112.course.data.ApiKeyStore
-import com.enderman112.course.data.ApiPreset
-import com.enderman112.course.data.AppSettings
-import com.enderman112.course.data.ByoDefaults
-import com.enderman112.course.data.CourseRepository
-import com.enderman112.course.data.SettingsRepository
-import com.enderman112.course.data.ThemeMode
-import com.enderman112.course.importing.ByoApiConfig
-import com.enderman112.course.importing.ByoImportFlow
-import com.enderman112.course.importing.ByoOutcome
-import com.enderman112.course.importing.ImagePreparer
-import com.enderman112.course.importing.ImportFileReader
-import com.enderman112.course.importing.OpenAiCompatibleByoRecognizer
+import com.enderman112.course.data.adapter.AdapterConfigSource
+import com.enderman112.course.data.importing.ImagePreparer
+import com.enderman112.course.data.importing.ImportFileReader
 import com.enderman112.course.widget.WidgetSnapshotSyncer
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -45,7 +45,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -70,7 +69,7 @@ class AppViewModel @Inject constructor(
     private val importFileReader: ImportFileReader,
     private val imagePreparer: ImagePreparer,
     private val widgetSyncer: WidgetSnapshotSyncer,
-    private val byoRecognizer: OpenAiCompatibleByoRecognizer,
+    private val byoRecognizer: ByoRecognizer,
     private val adapterConfigSource: AdapterConfigSource,
 ) : ViewModel() {
     private val coordinator = ImportCoordinator(courseRepository)
@@ -562,7 +561,7 @@ class AppViewModel @Inject constructor(
         val model = if (preset == ApiPreset.DEEPSEEK) ByoDefaults.DEEPSEEK_MODEL else modelInput.trim()
         val error = when {
             !baseUrl.startsWith("https://", ignoreCase = true) -> "Base URL 必须以 https:// 开头"
-            baseUrl.toHttpUrlOrNull() == null -> "Base URL 格式无效"
+            Uri.parse(baseUrl).host.isNullOrBlank() -> "Base URL 格式无效"
             model.isBlank() -> "模型名称不能为空"
             else -> null
         }

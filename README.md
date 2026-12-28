@@ -6,7 +6,7 @@
 
 一个纯净、离线优先、导入可靠的 Android 课表基础版。支持周/日视图、手动增删改、拖拽调课与冲突提示、统一预览校对流程、正方教务适配、BYO API 识别、本地 JSON 备份，以及只读本地快照的桌面小组件。
 
-> **当前验证状态**：`:core` 41 项单测、`:app` 10 项单测全部通过，Debug APK 构建通过，`:app:lintDebug` 通过（0 errors，17 warnings）。**尚未在真机或模拟器上验收界面与桌面小组件**：当前开发机没有连接设备，SDK 中缺少可用的 Android 系统镜像。详见[已知限制](#已知限制)。
+> **当前验证状态**：`:core` 46 项单测、`:data` 5 项单测全部通过，Debug APK 构建通过，`:data:lintDebug` 与 `:app:lintDebug` 通过（0 errors）。`app` 模块现在只保留表现层与 Android 宿主，不再包含 JVM 单测。**尚未在真机或模拟器上验收界面与桌面小组件**：当前开发机没有连接设备，SDK 中缺少可用的 Android 系统镜像；iOS 端只有 `iosApp/` 占位。详见[已知限制](#已知限制)。
 
 ## 功能
 
@@ -24,33 +24,40 @@
 
 ```mermaid
 flowchart TD
-    APP["app：Compose Material 3 / Room / DataStore / Hilt / OkHttp / AppWidget"]
-    CORE[":core：纯 Kotlin/JVM，不依赖 Android API"]
+    IOS["iosApp：SwiftUI 占位<br/>无 Xcode 工程、未构建"]
+    APP["app：Compose Material 3 / ViewModel / AppWidget / Hilt 入口"]
+    DATA["data：Android 适配库<br/>Room / DataStore / Keystore / OkHttp / 文件与图片"]
+    CORE[":core：纯 Kotlin/JVM，不依赖 Android API<br/>模型 / 用例 / 端口"]
     ASSET["assets/adapters/huznu_zf.json<br/>学校入口、第一周、选择器、字段映射"]
     ROOM[(Room `courses`)]
     DS[(DataStore `settings`)]
     KEY["Android Keystore<br/>EncryptedSharedPreferences"]
     SNAP[(SharedPreferences<br/>`widget_snapshot`)]
     WIDGET["AppWidgetProvider / AlarmManager / BootReceiver"]
-    NET["OkHttp / WebView<br/>仅 BYO API 与教务直连使用"]
+    NET["OkHttp BYO 客户端"]
+    WEB["WebView 教务直连"]
 
+    IOS -.->|"未来实现 core 端口"| CORE
     APP --> CORE
+    APP --> DATA
     APP --> ASSET
-    APP --> ROOM
-    APP --> DS
-    APP --> KEY
-    APP --> SNAP
-    APP --> NET
+    APP --> WEB
+    APP --> WIDGET
+    DATA --> CORE
+    DATA --> ROOM
+    DATA --> DS
+    DATA --> KEY
+    DATA --> NET
     WIDGET --> SNAP
     WIDGET --> CORE
     ASSET --> ZF["core: ZfAdapterConfig + ZfTimetableParser"]
     CORE --> M["模型 / 周次计算 / 冲突检测"]
-    CORE --> IMP["ImportCoordinator / ImportReviewer / 解析器"]
+    CORE --> IMP["ImportCoordinator / ImportReviewer / 解析器 / BYO 流程与端口"]
     CORE --> W["ScheduleResolver / WidgetSnapshotCodec"]
     CORE --> BAK["CourseBackupCodec"]
 ```
 
-`ImportCoordinator` 只依赖 `ImportStore` 接口，Room 实现负责事务写入；`ScheduleResolver` 只接收快照对象和当前时间。核心模块目前使用 JVM 的 `java.time` 与 Jsoup，后续迁移 KMP 时可在保持接口语义的前提下替换日期库与 HTML 解析实现。
+编译依赖只有 `:app → :data → :core`（`app` 也直接依赖 `:core` 的模型与端口）。`ImportCoordinator` 只依赖 `ImportStore` 接口，`:data` 中的 `RoomCourseRepository` 负责事务写入；`ScheduleResolver` 只接收快照对象和当前时间。Room、DataStore、Keystore、OkHttp、文件与图片适配都在 `:data`，`app` 不再直接配置这些实现。Hilt 绑定由 `:data` 的 `DataModule` / `BindingsModule` 提供，UI 状态集中在 `AppViewModel`。
 
 ## 目录结构
 
@@ -59,20 +66,15 @@ Course/
 ├── app/
 │   ├── build.gradle.kts
 │   ├── proguard-rules.pro
-│   └── src/
-│       ├── main/
-│       │   ├── AndroidManifest.xml
-│       │   ├── assets/adapters/huznu_zf.json
-│       │   ├── java/com/enderman112/course/
-│       │   │   ├── AppViewModel.kt       # 单一状态入口：课程、导入会话、BYO、设置
-│       │   │   ├── CourseApp.kt / MainActivity.kt
-│       │   │   ├── data/                 # Room、DataStore、Keystore、适配器配置源
-│       │   │   ├── di/AppModule.kt       # Hilt 绑定
-│       │   │   ├── importing/            # BYO 模型、流程、OkHttp 客户端、文件与图片
-│       │   │   ├── ui/                   # 周/日视图、编辑器、导入校对、设置、帮助
-│       │   │   └── widget/               # Provider、快照、同步、闹钟、广播
-│       │   └── res/                      # 主题、组件布局、图标
-│       └── test/                         # BYO 流程与 OkHttp MockWebServer 测试
+│   └── src/main/
+│       ├── AndroidManifest.xml
+│       ├── assets/adapters/huznu_zf.json
+│       ├── java/com/enderman112/course/
+│       │   ├── AppViewModel.kt           # 状态入口：课程、导入会话、BYO、设置
+│       │   ├── CourseApp.kt / MainActivity.kt
+│       │   ├── ui/                       # 周/日视图、编辑器、导入校对、设置、帮助
+│       │   └── widget/                   # Provider、快照同步、闹钟、广播
+│       └── res/                          # 主题、组件布局、图标
 ├── core/
 │   ├── build.gradle.kts
 │   └── src/
@@ -82,13 +84,42 @@ Course/
 │       │   ├── imports/                  # ImportCoordinator/Reviewer、文本与脱敏工具
 │       │   ├── zf/                       # 适配配置、正方解析器、可见文本提取、脱敏报告
 │       │   ├── widget/                   # WidgetSnapshot 与 ScheduleResolver
-│       │   └── data/BackupCodec.kt
-│       └── test/                         # 周次、冲突、校对、解析、快照、脱敏单测
+│       │   ├── data/BackupCodec.kt
+│       │   ├── repository/CourseRepository.kt       # core 端口
+│       │   ├── settings/                            # AppSettings 与 SettingsRepository 端口
+│       │   ├── security/ApiKeyStore.kt              # core 端口
+│       │   └── byo/ByoModels.kt                    # 配置、ByoRecognizer 端口、ByoImportFlow
+│       └── test/kotlin/                             # 46 项：周次、冲突、校对、解析、快照、备份、脱敏、BYO 流程
+├── data/                                   # Android 适配库
+│   ├── build.gradle.kts
+│   └── src/
+│       ├── main/AndroidManifest.xml
+│       ├── main/java/com/enderman112/course/data/
+│       │   ├── db/                        # Room AppDatabase、CourseDao、CourseEntity
+│       │   ├── repository/RoomCourseRepository.kt
+│       │   ├── settings/DataStoreSettingsRepository.kt
+│       │   ├── security/KeystoreApiKeyStore.kt
+│       │   ├── adapter/AdapterConfigSource.kt
+│       │   ├── importing/                 # ImportFileReader、ImagePreparer
+│       │   ├── byo/OpenAiCompatibleByoRecognizer.kt
+│       │   └── di/DataModule.kt           # Hilt 绑定与提供
+│       └── test/java/                     # 5 项：OkHttp MockWebServer 客户端测试
+├── iosApp/                                 # 未来 SwiftUI 端占位，未构建
+│   ├── README.md
+│   └── CourseApp/
+│       ├── CourseApp.swift
+│       └── ContentView.swift
 ├── docs/PLAN.md                          # 方案与实际实现状态
 ├── gradle/libs.versions.toml
 ├── gradlew / gradlew.bat / gradle/wrapper/
 └── build.gradle.kts / settings.gradle.kts / gradle.properties
 ```
+
+## iOS 占位与迁移边界
+
+`iosApp/` 只是未来 SwiftUI 端的占位（入口、占位页与说明），没有 `.xcodeproj`、共享 Kotlin 框架、iOS 数据实现或 WidgetKit 扩展，也不参与 Gradle、CI 或当前 Android 交付。本轮分层已经把未来可能复用的部分收进 `:core`：模型、周次、冲突、导入校对、适配配置与解析、小组件排程、BYO 输入与结果流程，以及四个不依赖 Android 类型的端口。
+
+Android 平台实现全部在 `:data`，`app` 只保留 Compose 界面、导航、`AppViewModel`、AppWidget 与 Android 宿主。`:core` 目前仍是 Kotlin/JVM，直接使用 `java.time` 与 Jsoup，本轮没有改为 KMP；未来 iOS 接入顺序和每个端口对应的平台实现方向见 [iosApp/README.md](iosApp/README.md)。
 
 ## 数据模型
 
@@ -168,8 +199,24 @@ object CourseBackupCodec {
     fun decode(text: String): List<Course>
 }
 
-// app
-interface CourseRepository : ImportStore { /* courses: Flow<List<Course>>, add/update/delete/getById */ }
+// core 端口：Android 实现位于 data，未来 iOS 实现见 iosApp/README.md
+interface CourseRepository : ImportStore {
+    val courses: Flow<List<Course>>
+    suspend fun getById(id: Long): Course?
+    suspend fun add(course: Course): Long
+    suspend fun update(course: Course)
+    suspend fun delete(id: Long)
+}
+interface SettingsRepository {
+    val settings: Flow<AppSettings>
+    suspend fun current(): AppSettings
+    suspend fun updateSemester(name: String)
+    suspend fun updateFirstWeekStart(date: LocalDate)
+    suspend fun updateWeekStart(isoDay: Int)
+    suspend fun updateTheme(mode: ThemeMode)
+    suspend fun updatePeriods(periods: List<PeriodTime>)
+    suspend fun updateApiConfig(preset: ApiPreset, baseUrl: String, model: String)
+}
 interface ApiKeyStore { fun save(apiKey: String); fun load(): String?; fun clear() }
 interface ByoRecognizer {
     suspend fun recognizeText(text: String, config: ByoApiConfig): Result<ImportDraft>
@@ -181,7 +228,7 @@ class ByoImportFlow(private val recognizer: ByoRecognizer) {
 }
 ```
 
-`ByoOutcome` 只有两种：`Ready(draft)` 进入校对；`NeedsManualFallback(message, canRetry)` 保留重试入口并始终提供“手动编辑”回退。
+`ByoOutcome` 只有两种：`Ready(draft)` 进入校对；`NeedsManualFallback(message, canRetry)` 保留重试入口并始终提供“手动编辑”回退。`:data` 分别以 `RoomCourseRepository`、`DataStoreSettingsRepository`、`KeystoreApiKeyStore`、`OpenAiCompatibleByoRecognizer` 实现这些端口；`:app` 通过接口使用它们。
 
 ## 导入的统一收敛路径
 
@@ -259,17 +306,17 @@ WidgetSnapshotSyncer.syncNow → 快照落盘 + 更新小组件 + 重排本地�
 echo 'sdk.dir=/path/to/Android/sdk' > local.properties
 
 # 首次运行 wrapper 需要能访问 services.gradle.org 下载 Gradle 9.9.4
-./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug
+./gradlew :core:test :data:testDebugUnitTest :app:assembleDebug
 
 # 仅构建
 ./gradlew :app:assembleDebug
 
-# 仅核心测试 / 仅 App 单测
+# 仅核心测试 / 仅 Android 数据层测试
 ./gradlew :core:test
-./gradlew :app:testDebugUnitTest
+./gradlew :data:testDebugUnitTest
 ```
 
-已有本地 Gradle 9.9.4 且依赖缓存齐全时可离线构建：`gradle --offline :core:test :app:testDebugUnitTest :app:assembleDebug`。首次构建需要网络下载 Gradle 与 Maven 依赖。
+已有本地 Gradle 9.9.4 且依赖缓存齐全时可离线构建：`./gradlew --offline :core:test :data:testDebugUnitTest :app:assembleDebug`。首次构建需要网络下载 Gradle 与 Maven 依赖。
 
 - **Android Studio**：用支持 AGP `9.5.3` / Gradle `9.9.4` 的近期版本打开仓库根目录，使用 JDK 17 或受支持的新版 JDK 同步。较旧的 Android Studio 可能提示插件版本不兼容；此时可先在命令行完成构建。
 - **构建产物**：`app/build/outputs/apk/debug/app-debug.apk`。本次交付的副本位于工作区 `artifacts/course-timetable-debug.apk`（`artifacts/` 被 Git 忽略，不推送到仓库）。
@@ -280,31 +327,33 @@ echo 'sdk.dir=/path/to/Android/sdk' > local.properties
 
 | 范围 | 测试类 | 覆盖 |
 |---|---|---|
-| core（41 项） | `WeekSpecTest`、`WeekCalculatorTest` | 单/双周、多段周次、常见中文写法、非法输入、周起始日与日期计算 |
+| core（46 项） | `WeekSpecTest`、`WeekCalculatorTest` | 单/双周、多段周次、常见中文写法、非法输入、周起始日与日期计算 |
 | | `ConflictDetectorTest` | 同格不同周不冲突、同周节次相交、自身排除、边界与多课冲突 |
 | | `ImportPreviewTest` | 预览/校对不调用落库、确认才写入、无效项跳过、替换与追加、提交时复校 |
 | | `ZfTimetableParserTest` | 适配器配置解码、真实表格结构夹具（节/周、单双周、教师、教室、调课/补课、同格多课、列表页）、脱敏适配报告 |
 | | `WidgetResolverTest` | 当前/下一节、同格多课、非当前周、节次时间、下次刷新时间、快照与 JSON 备份编解码 |
 | | `VisibleTextSanitizerTest` | BYO 文本只保留可见表格文本并移除 URL/脚本等 |
-| app（10 项） | `ByoImportFlowTest` | 缺 Key 等配置失败回退、空课程回退、空截图回退、成功进入草稿 |
-| | `OpenAiCompatibleByoRecognizerTest` | OkHttp MockWebServer 验证请求体（含文字与图片消息）、不泄漏 HTML/Cookie/URL、非 2xx、非 JSON、空课程、403 等失败路径 |
+| | `ByoImportFlowTest` | 缺 Key 等配置失败回退、空课程回退、空截图回退、成功进入草稿 |
+| data（5 项） | `OpenAiCompatibleByoRecognizerTest` | OkHttp MockWebServer 验证请求体（含文字与图片消息）、不泄漏 HTML/Cookie/URL、非 2xx、非 JSON、空课程、403 等失败路径 |
+
+`app` 模块现在没有 JVM 单测；`ByoImportFlowTest` 已归入 `:core`（流程只依赖 `ByoRecognizer` 端口），OkHttp 客户端测试在 `:data`。
 
 命令与本次结果：
 
 ```bash
-./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug
-# BUILD SUCCESSFUL；core 41 tests / app 10 tests，failures=0 errors=0 skipped=0
+./gradlew :core:test :data:testDebugUnitTest :app:assembleDebug
+# BUILD SUCCESSFUL；core 46 tests / data 5 tests，failures=0 errors=0 skipped=0
 ```
 
-`./gradlew :app:lintDebug` 已通过（0 errors，17 warnings，10 hints）；警告主要是 `UseKtx`、小组件布局硬编码文案、`ModifierParameter` 等非阻塞项，完整报告在 `app/build/reports/lint-results-debug.html`。未包含 Android Instrumentation/UI 测试；真实设备上的交互、通知权限与桌面小组件仍需人工验收。
+`./gradlew :data:lintDebug :app:lintDebug` 已通过（0 errors；`app` 16 warnings + 10 hints，`data` 2 warnings）；警告均为非阻塞项，报告在 `app/build/reports/lint-results-debug.html` 与 `data/build/reports/lint-results-debug.html`。未包含 Android Instrumentation/UI 测试；真实设备上的交互、通知权限与桌面小组件仍需人工验收。
 
 ## CI
 
 GitHub Actions 工作流位于 `.github/workflows/android.yml`，在推送到 `main`、针对 `main` 的 Pull Request 以及手动触发时运行：
 
 - 使用 JDK 17，安装 Android SDK 组件 `platforms;android-37.0`、`build-tools;36.0.0` 与 `platform-tools`。
-- 执行 `./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`。
-- 上传 core/app 测试报告与 lint 报告（保留 7 天）；构建成功时同时上传 Debug APK 构建产物。
+- 执行 `./gradlew --no-daemon :core:test :data:testDebugUnitTest :data:lintDebug :app:lintDebug :app:assembleDebug`。
+- 上传 core/data 测试报告与两模块 lint 报告（保留 7 天）；构建成功时同时上传 Debug APK 构建产物。
 
 当前 CI 结果见顶部徽章或仓库的 Actions 页面。
 
@@ -331,14 +380,16 @@ GitHub Actions 工作流位于 `.github/workflows/android.yml`，在推送到 `m
 - **单课表、单学期**：没有多学期/多课表切换；JSON 备份仅含课程，不含设置与 API Key；Room 尚无迁移，后续升级数据结构需要提供 Migration。
 - **导入草稿只在内存**：App 进程被系统回收后，未确认的校对草稿会丢失，需要重新导入；已确认的课程不受影响。
 - **主题与界面**：使用单一 Material 3 配色体系，未提供多套皮肤或字体大小设置。
+- **iOS 仅占位**：`iosApp/` 只有 SwiftUI 入口与占位页，没有 Xcode 工程或可运行包，不参与当前构建和 CI；`:core` 仍是 Kotlin/JVM（使用 `java.time`、Jsoup），尚未迁为 KMP，因此“可迁移”目前指端口边界与分层，而非已经编译通过 iOS 目标。
 
 ## 下一步建议
 
-1. 在真机（至少 Android 12/14 各一台）完成 UI、WebView 登录、导入校对、拖拽冲突、桌面小组件断网/杀进程/重启场景验收，并补充仪器化测试与截图。
-2. 用真实登录后的正方表格页与列表页样本回归 `huznu_zf.json`，确认校历 `firstWeekStartDate`、调/补课前缀与桌面小组件显示；补充列表页夹具。
-3. 在现有 CI 上增加依赖更新（Dependabot）与 Release 构建；添加签名配置前不要把 keystore 提交仓库。
-4. 接入真实 BYO 服务做提示词效果评估，补充 JSON 解析鲁棒性与多模态模型降级；如有需要再考虑本地 OCR，基础版保持手动回退。
-5. 后续迭代：多课表/多学期与 Room Migration、从适配帮助反馈中沉淀第二所学校配置、小组件配置页（选择显示当前/下一节样式）与更细的闹钟权限引导。
+1. 按 [iosApp/README.md](iosApp/README.md) 推进 iOS：把 `core` 迁为 KMP（保留 JVM target 供 Android 与现有测试），替换 `java.time` 与 Jsoup，再创建 Xcode 工程接入占位与共享框架；按顺序实现 Keychain、URLSession 和 WidgetKit 端口。
+2. 在真机（至少 Android 12/14 各一台）完成 UI、WebView 登录、导入校对、拖拽冲突、桌面小组件断网/杀进程/重启场景验收，并补充仪器化测试与截图。
+3. 用真实登录后的正方表格页与列表页样本回归 `huznu_zf.json`，确认校历 `firstWeekStartDate`、调/补课前缀与桌面小组件显示；补充列表页夹具。
+4. 在现有 CI 上增加依赖更新（Dependabot）与 Release 构建；添加签名配置前不要把 keystore 提交仓库。
+5. 接入真实 BYO 服务做提示词效果评估，补充 JSON 解析鲁棒性与多模态模型降级；如有需要再考虑本地 OCR，基础版保持手动回退。
+6. 后续迭代：多课表/多学期与 Room Migration、从适配帮助反馈中沉淀第二所学校配置、小组件配置页（选择显示当前/下一节样式）与更细的闹钟权限引导。
 
 ## 许可证
 

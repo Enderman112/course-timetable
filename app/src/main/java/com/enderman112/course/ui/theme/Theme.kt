@@ -14,7 +14,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.enderman112.course.data.ThemeMode
+import com.enderman112.course.core.settings.ThemeMode
 
 // A quiet "paper timetable" palette: warm paper, petrol ink, terracotta mark.
 val Paper = Color(0xFFF7F2E8)

@@ -41,7 +41,7 @@ import com.enderman112.course.core.model.PeriodTime
 import com.enderman112.course.core.model.ScheduleType
 import com.enderman112.course.core.model.WeekSpec
 import com.enderman112.course.core.model.weekdayLabel
-import com.enderman112.course.data.AppSettings
+import com.enderman112.course.core.settings.AppSettings
 
 /**
  * One editor shared by manual add/edit and by the per-item editor in the import review page.

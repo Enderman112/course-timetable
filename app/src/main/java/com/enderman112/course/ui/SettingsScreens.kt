@@ -74,9 +74,9 @@ import com.enderman112.course.AppViewModel
 import com.enderman112.course.BuildConfig
 import com.enderman112.course.core.model.PeriodTime
 import com.enderman112.course.core.model.weekdayLabel
-import com.enderman112.course.data.ApiPreset
-import com.enderman112.course.data.ByoDefaults
-import com.enderman112.course.data.ThemeMode
+import com.enderman112.course.core.byo.ByoDefaults
+import com.enderman112.course.core.settings.ApiPreset
+import com.enderman112.course.core.settings.ThemeMode
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
