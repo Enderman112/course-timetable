@@ -51,6 +51,6 @@ Android 1.0.2 起，应用内更新直接消费公开仓库 `Enderman112/course-
 
 - 构建配置读取被 Git 忽略的 `.release/signing.properties`（`storeFile`、`storePassword`、`keyAlias`、`keyPassword`）。找不到时会退化为未签名 release APK，正式发布不要这样使用。
 - GitHub Actions secrets（私有源码仓库）：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`、`RELEASE_DEPLOY_KEY`。
-- `RELEASE_DEPLOY_KEY` 是公开仓库 `course-timetable-releases` 上标题为 `source release mirror` 的 **可写部署密钥（deploy key）** 的私钥；它只赋予公开仓库写入权限，用于从私有源码工作流推送发布包与标签，不要用在其他仓库。部署公钥可在公开仓库 Settings → Deploy keys 查看，私钥只保存在私有仓库 Actions secrets 与团队离线备份中。
+- `RELEASE_DEPLOY_KEY` 是公开仓库 `course-timetable-releases` 上标题为 `source release mirror` 的 **可写部署密钥（deploy key）** 的私钥；它只赋予公开仓库写入权限，用于从私有源码工作流推送发布包与标签，不要用在其他仓库。部署公钥可在公开仓库 Settings → Deploy keys 查看，私钥只保存在私有仓库 Actions secrets 中；如怀疑泄露，可删除旧部署密钥、重新生成并更新该 secret。
 - 当前 1.0.0 的本地备份在 `.release/`：`release.keystore`、`signing.properties`、`README-BACKUP.txt`。该目录已被 `.gitignore` 忽略，**绝对不要提交或分享**；它同时位于个人 OneDrive 目录，请自行移到离线/密码管理器备份。丢失签名密钥会导致已安装用户无法覆盖升级到后续版本。
 - Apple 签名凭据不进入本仓库；iOS 真机/上架由开发者自己的 Xcode Team 完成。

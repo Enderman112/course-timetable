@@ -457,7 +457,7 @@ GitHub Actions 工作流位于 `.github/workflows/android.yml`（名称已改为
 1. 修复本机 CoreSimulator 后在 iOS 模拟器/真机完整验收：登录 → 业务直通车 → SSO → 课表读取、文件/粘贴/BYO 导入、周/日视图与多版本、两种 WidgetKit 与 App Group 写入、深链与无障碍；补充 XCUITest/XCTest 与模拟器 UI 自动化。后续再按需要评估 SwiftData 与考试/本地通知。
 2. 在真机（至少 Android 12/14 各一台）补做物理设备验收，重点覆盖登录后的正方页面读取、不同 ROM 的闹钟/联想与强行停止行为、重启恢复，并补充仪器化测试与截图。
 3. 用真实登录后的正方表格页与列表页样本回归 `huznu_zf.json`，确认校历 `firstWeekStartDate`、调/补课前缀与桌面小组件显示；补充列表页夹具。
-4. 已建立私有源码 → 公开 `course-timetable-releases` 仓库的发布链路（Android 签名 APK + SHA-256）；后续考虑添加 Dependabot 依赖更新，继续妥善离线备份 `.release/` 中的发布签名密钥与公开仓库的镜像部署密钥。
+4. 已建立私有源码 → 公开 `course-timetable-releases` 仓库的发布链路（Android 签名 APK + SHA-256）；后续考虑添加 Dependabot 依赖更新，继续妥善离线备份 `.release/` 中的发布签名密钥（它不能轮换）；公开仓库镜像用部署密钥可随时重新生成替换。
 5. 接入真实 BYO 服务做提示词效果评估，补充 JSON 解析鲁棒性与多模态模型降级；如有需要再考虑本地 OCR，基础版保持手动回退。
 6. 后续迭代：版本归档/排序与包含全部版本、作息设置的完整备份导出，学期内子课表、从适配帮助反馈中沉淀第二所学校配置、小组件尺寸/字号与显示样式配置页，以及更细的闹钟权限引导。
 
