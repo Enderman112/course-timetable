@@ -22,6 +22,7 @@ interface SettingsRepository {
         firstWeekStart: LocalDate,
         weekStart: Int,
         activate: Boolean = true,
+        schoolName: String = "",
     ): TimetableProfile
 
     suspend fun switchTimetable(id: Long)
@@ -31,6 +32,7 @@ interface SettingsRepository {
         semesterName: String,
         firstWeekStart: LocalDate,
         weekStart: Int,
+        schoolName: String? = null,
     )
 
     /** 返回删除后实际生效的课表版本 id。 */

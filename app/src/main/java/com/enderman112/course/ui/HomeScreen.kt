@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -62,6 +63,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
@@ -185,7 +187,18 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("课表", style = MaterialTheme.typography.headlineLarge)
+                    val school = settings.activeTimetable.schoolName.trim()
+                    val title = if (school.isEmpty()) "课表" else "$school 课表"
+                    Text(
+                        title,
+                        style = when {
+                            title.length > 22 -> MaterialTheme.typography.titleLarge
+                            title.length > 12 -> MaterialTheme.typography.headlineSmall
+                            else -> MaterialTheme.typography.headlineLarge
+                        },
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     Text(
                         "${settings.activeTimetable.name} · ${settings.semesterName.ifBlank { "我的学期" }}",
                         style = MaterialTheme.typography.bodySmall,
@@ -944,7 +957,7 @@ private fun DraggableCourseCard(
         modifier = Modifier
             .offset(x = x, y = y)
             .width(width)
-            .height(height)
+            .heightIn(min = height)
             .zIndex(if (dragging) 8f else 0f)
             .graphicsLayer {
                 translationX = translation.x
@@ -982,17 +995,20 @@ private fun DraggableCourseCard(
         border = BorderStroke(1.dp, base.copy(alpha = 0.45f)),
         tonalElevation = 0.dp,
     ) {
-        Row(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .width(accentWidth)
-                    .fillMaxHeight()
-                    .background(base),
-            )
+        Box(
+            modifier = Modifier.drawBehind {
+                drawRect(color = base, size = Size(accentWidth.toPx(), size.height))
+            },
+        ) {
             Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = horizontalPadding, vertical = verticalPadding),
+                    .fillMaxWidth()
+                    .padding(
+                        start = accentWidth + horizontalPadding,
+                        end = horizontalPadding,
+                        top = verticalPadding,
+                        bottom = verticalPadding,
+                    ),
             ) {
                 Text(
                     course.name.ifBlank { "未命名课程" },
@@ -1006,19 +1022,28 @@ private fun DraggableCourseCard(
                     softWrap = !narrow,
                     overflow = TextOverflow.Ellipsis,
                 )
+                // 教室与备注必须完整展示：不设行数上限、不省略，卡片高度随内容增长。
+                if (course.room.isNotBlank()) {
+                    Text(
+                        "@${course.room}",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = metrics.infoFontSize,
+                            lineHeight = metrics.infoLineHeight,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (course.note.isNotBlank()) {
+                    Text(
+                        course.note,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = metrics.infoFontSize,
+                            lineHeight = metrics.infoLineHeight,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 if (!narrow) {
-                    if (course.room.isNotBlank()) {
-                        Text(
-                            "@${course.room}",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = metrics.infoFontSize,
-                                lineHeight = metrics.infoLineHeight,
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
                     if (span >= 2) {
                         Spacer(Modifier.height(metrics.cardGap))
                         Row(

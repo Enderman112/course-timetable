@@ -44,6 +44,7 @@ object ZfTimetableParser {
             ?: return ImportDraft(
                 source = ImportSource.FILE_HTML,
                 sourceLabel = config.schoolName,
+                institutionName = config.schoolName,
                 issues = listOf(DraftIssue("未找到课表表格，请确认已登录并打开个人课表页")),
             )
         val blocks = match.table.select(config.selectors.courseBlock)
@@ -51,6 +52,7 @@ object ZfTimetableParser {
             return ImportDraft(
                 source = ImportSource.FILE_HTML,
                 sourceLabel = config.schoolName,
+                institutionName = config.schoolName,
                 issues = listOf(DraftIssue("课表表格已找到，但没有课程块")),
             )
         }
@@ -66,6 +68,7 @@ object ZfTimetableParser {
         return ImportDraft(
             source = ImportSource.FILE_HTML,
             sourceLabel = "${config.schoolName} · ${config.systemLabel}",
+            institutionName = config.schoolName,
             courses = courses,
             issues = issues,
         )

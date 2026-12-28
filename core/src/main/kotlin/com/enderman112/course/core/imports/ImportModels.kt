@@ -35,6 +35,8 @@ data class DraftCourse(
 data class ImportDraft(
     val source: ImportSource = ImportSource.MANUAL,
     val sourceLabel: String = "",
+    /** 学校适配器解析出的学校名称；普通文本/API/备份导入为空。 */
+    val institutionName: String = "",
     val courses: List<DraftCourse> = emptyList(),
     val issues: List<DraftIssue> = emptyList(),
 ) {

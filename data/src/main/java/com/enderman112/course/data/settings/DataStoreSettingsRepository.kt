@@ -133,6 +133,7 @@ class DataStoreSettingsRepository @Inject constructor(
         firstWeekStart: LocalDate,
         weekStart: Int,
         activate: Boolean,
+        schoolName: String,
     ): TimetableProfile {
         var createdId = 0L
         store.edit { prefs ->
@@ -146,6 +147,7 @@ class DataStoreSettingsRepository @Inject constructor(
                 firstWeekStart = firstWeekStart,
                 weekStart = weekStart,
                 activate = activate,
+                schoolName = schoolName,
             )
             writeTimetables(prefs, next)
         }
@@ -164,6 +166,7 @@ class DataStoreSettingsRepository @Inject constructor(
         semesterName: String,
         firstWeekStart: LocalDate,
         weekStart: Int,
+        schoolName: String?,
     ) {
         store.edit { prefs ->
             writeTimetables(
@@ -175,6 +178,7 @@ class DataStoreSettingsRepository @Inject constructor(
                     semesterName = semesterName,
                     firstWeekStart = firstWeekStart,
                     weekStart = weekStart,
+                    schoolName = schoolName,
                 ),
             )
         }

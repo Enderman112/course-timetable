@@ -77,7 +77,7 @@ fun TimetableVersionsScreen(
                 .padding(horizontal = 18.dp),
         ) {
             InfoBanner(
-                text = "每个课表版本独立保存年级学期、周起始日、第一周起始日和全部课程。切换版本只改变当前显示的课表，不会互相覆盖。",
+                text = "每个课表版本独立保存学校名称、年级学期、周起始日、第一周起始日和全部课程。学校导入成功会自动回填学校名称，也可点“编辑”自行修改或留空。切换版本不会互相覆盖。",
                 modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
             )
             Button(
@@ -114,6 +114,13 @@ fun TimetableVersionsScreen(
                                 }
                             }
                             Spacer(Modifier.height(3.dp))
+                            if (profile.schoolName.isNotBlank()) {
+                                Text(
+                                    "学校：${profile.schoolName}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                             Text(
                                 profile.semesterName,
                                 style = MaterialTheme.typography.bodySmall,
@@ -213,6 +220,15 @@ fun TimetableEditorScreen(
             },
         )
     }
+    var schoolName by rememberSaveable(timetableId, copyFromId) {
+        mutableStateOf(
+            when {
+                existing != null -> existing.schoolName
+                copySource != null -> copySource.schoolName
+                else -> ""
+            },
+        )
+    }
     var semesterName by rememberSaveable(timetableId, copyFromId) {
         mutableStateOf(if (copySource != null) copySource.semesterName else base.semesterName)
     }
@@ -265,6 +281,7 @@ fun TimetableEditorScreen(
                                     firstWeekStartRaw = firstWeekStartRaw,
                                     weekStart = weekStart,
                                     copyFromId = copyFromId,
+                                    schoolName = schoolName,
                                 ) { error ->
                                     if (error == null) onBack() else formError = error
                                 }
@@ -275,6 +292,7 @@ fun TimetableEditorScreen(
                                     semesterName = semesterName,
                                     firstWeekStartRaw = firstWeekStartRaw,
                                     weekStart = weekStart,
+                                    schoolName = schoolName,
                                 ) { error ->
                                     if (error == null) onBack() else formError = error
                                 }
@@ -320,6 +338,15 @@ fun TimetableEditorScreen(
                 value = name,
                 onValueChange = { name = it; formError = null },
                 label = { Text("课表名称 *") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = schoolName,
+                onValueChange = { schoolName = it; formError = null },
+                label = { Text("学校名称") },
+                supportingText = { Text("显示在首页“课表”标题前；学校导入成功会自动填入，留空则只显示“课表”") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )

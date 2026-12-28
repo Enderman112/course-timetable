@@ -1,11 +1,11 @@
 # 课表 App 基础版实施方案
 
-> 状态：基础版已实现，并已按 `app → data → core` 分层；工具链已升级到 Kotlin `2.5.0` / KSP `2.3.16`（Gradle `9.9.4`、AGP `9.5.3`），JVM 单元测试（core 55 + data 12）、Debug 构建与 `data` / `app` 的 `lintDebug`（0 errors）复验通过，已配置 GitHub Actions CI、MITNC-1.0 许可证与 DSH 徽章。`iosApp/` 只是 SwiftUI 占位，core 仍为 Kotlin/JVM、尚未迁为 KMP。**已在 Android 17（API 37）模拟器上完成一轮人工验收**（含课表七列同屏与三档间距、学校选择、WebView 登录页与登录后门户空白修复、适配器白名单内校内 HTTP 登录页显示与非白名单 HTTP 拦截、两种桌面小组件、断网/结束进程场景，以及多课表/多作息版本的新建、复制、切换、删除与节数约束）；尚未在物理真机上验收，真实教务账号从业务直通车 SSO 进入课表读取的全链路、真实 BYO 在线调用与开机广播也未验收。实际运行、测试和已知限制见根目录 `README.md`。
+> 状态：基础版已实现，并已按 `app → data → core` 分层；工具链已升级到 Kotlin `2.5.0` / KSP `2.3.16`（Gradle `9.9.4`、AGP `9.5.3`），JVM 单元测试（core 55 + data 12）、Debug 构建与 `data` / `app` 的 `lintDebug`（0 errors，app 38 warning + 11 hint，data 2 warning）复验通过，已配置 GitHub Actions CI、MITNC-1.0 许可证与 DSH 徽章。`iosApp/` 只是 SwiftUI 占位，core 仍为 Kotlin/JVM、尚未迁为 KMP；iOS 原生 MVP（SwiftUI + KMP XCFramework + SwiftData + 考试/本地通知 + WidgetKit）的详细方案见 `docs/iOS_IMPLEMENTATION_PLAN.md`，**等待确认后再实现**。**已在 Android 17（API 37）模拟器上完成一轮人工验收**（含课表七列同屏与三档间距、长教室/长备注完整显示、学校名称编辑与首页长标题、学校选择、WebView 登录页与登录后门户空白修复、适配器白名单内校内 HTTP 登录页显示与非白名单 HTTP 拦截、两种桌面小组件、断网/结束进程场景，以及多课表/多作息版本的新建、复制、切换、删除与节数约束）；尚未在物理真机上验收，真实教务账号从业务直通车 SSO 进入课表读取的全链路、真实 BYO 在线调用与开机广播也未验收。实际运行、测试和已知限制见根目录 `README.md`。
 
 ## 1. 范围与约束
 
 - 离线优先；Android 8.0（API 26）及以上；已扩展支持多套课表版本（每版对应一套学期信息，课程独立）与多套作息版本，可按需切换。
-- 周视图 / 日视图、课程增删改、拖拽移动、冲突提示、节次作息、周起始日、主题、课表间距与 JSON 数据迁移；周视图支持紧凑 / 标准 / 宽松三档间距并始终七列同屏，紧凑档可在常见手机一屏显示全部 12 节。
+- 周视图 / 日视图、课程增删改、拖拽移动、冲突提示、节次作息、周起始日、主题、课表间距与 JSON 数据迁移；周视图支持紧凑 / 标准 / 宽松三档间距并始终七列同屏，紧凑档可在常见手机一屏显示全部 12 节；课程卡片按内容自适应高度，教室与备注完整换行；首页标题按当前版本的学校名称显示（留空则为“课表”，长标题自动缩小字号）。
 - 所有导入先进入内存草稿和校对页；只有用户确认后才调用统一的落库入口。
 - 首个适配器：湖州师范大学正方教务（表格页 + 列表页）。解析器只认识 `ZfAdapterConfig`；登录入口、课表路径、第一周、选择器和字段标签都在配置里。
 - BYO API：OpenAI Chat Completions 兼容；默认 DeepSeek `deepseek-flash`，可配置自定义 baseUrl/model；API Key 经 Android Keystore 加密后存储。
@@ -108,7 +108,7 @@ Course/
 
 | Key | 内容 |
 |---|---|
-| `timetable_versions` | `List<TimetableProfile>` JSON：每套课表的 `id/name/semesterName/firstWeekStart/weekStart`；每版独立 |
+| `timetable_versions` | `List<TimetableProfile>` JSON：每套课表的 `id/name/schoolName/semesterName/firstWeekStart/weekStart`；每版独立，旧数据缺 `schoolName` 时默认为空串 |
 | `active_timetable_id` | 当前课表版本 id |
 | `period_schedules` | `List<PeriodSchedule>` JSON：每套作息的 `id/name/periods`；每套独立 |
 | `active_period_schedule_id` | 当前作息版本 id |
@@ -120,7 +120,7 @@ Course/
 | `api_base_url` | 默认 `https://api.deepseek.com` |
 | `api_model` | 默认 `deepseek-flash` |
 
-`PeriodTime(period, startMinute, endMinute)`，分钟数从 00:00 起。API Key 不在 DataStore。`AppSettings` 暴露当前生效版本的 `semesterName/firstWeekStart/weekStart/periods` 聚合属性；`TimetableProfile` / `PeriodSchedule` 归属与切换由 `SettingsVersions` 纯函数维护。首次读取若缺少版本键，用旧键构造默认版本（第一周起始日缺省取适配器 `firstWeekStartDate`，当前 `2026-09-07`），旧课程归属 `timetableId=1`。旧的 `updateSemester` / `updateFirstWeekStart` / `updateWeekStart` / `updatePeriods` 仅修改当前生效版本。
+`PeriodTime(period, startMinute, endMinute)`，分钟数从 00:00 起。API Key 不在 DataStore。`AppSettings` 暴露当前生效版本的 `semesterName/firstWeekStart/weekStart/periods` 聚合属性；`TimetableProfile` / `PeriodSchedule` 归属与切换由 `SettingsVersions` 纯函数维护。`TimetableProfile.schoolName` 默认空串；适配器的 `ZfTimetableParser` 将配置中的学校名写入 `ImportDraft.institutionName`，确认导入成功后 `AppViewModel` 在后台尝试回填到当前版本（失败不影响导入成功），版本管理编辑页可手动修改或清空，首页标题优先显示 `schoolName`（`>22` 字符用 titleLarge，`>12` 用 headlineSmall，否则 headlineLarge；最多两行）。首次读取若缺少版本键，用旧键构造默认版本（第一周起始日缺省取适配器 `firstWeekStartDate`，当前 `2026-09-07`），旧课程归属 `timetableId=1`。旧的 `updateSemester` / `updateFirstWeekStart` / `updateWeekStart` / `updatePeriods` 仅修改当前生效版本。
 
 ### 3.4 小组件快照
 
@@ -300,7 +300,7 @@ WebView 在每次 `onPageFinished` 注入页面助手：当 html/body 或门户 
 - 周计算：`weekStartOf` 把周起始日纳入计算，`floorDiv(天数, 7)+1`；第一周起始日默认为 2026-09-07（周一）。
 - 小组件状态：`current` 为当前时间处于起止节次内的课程；`next` 为之后最早开始的课程；同格多课时按开始节次、名称稳定排序。
 - 刷新：`nextUpdateAt` 返回当前课结束时间，否则下一节开始时间，否则次日零点。`AlarmManager` 只做本地广播更新；系统授予精确闹钟权限时精确触发，否则使用 `setAndAllowWhileIdle`，并以 AppWidget 的 30 分钟周期更新兜底。开机、改时间、改时区时重排闹钟。
-- 周网格：七个星期列按可用宽度等分，不横向滚动；列间距与行高只由 `TimetableSpacing` 档位决定，不改变课表数据；`layoutLanes` 按重叠连通簇计算列数，仅在真正重叠的课程间分栏，同一格里并列课程各自使用完整列宽的等分。紧凑档在 448×997dp 模拟器上可一屏显示 7 天 × 12 节。
+- 周网格：七个星期列按可用宽度等分，不横向滚动；列间距与行高只由 `TimetableSpacing` 档位决定，不改变课表数据；`layoutLanes` 按重叠连通簇计算列数，仅在真正重叠的课程间分栏，同一格里并列课程各自使用完整列宽的等分。紧凑档在 448×997dp 模拟器上可一屏显示 7 天 × 12 节。课程卡片使用 `heightIn(min = 对应节次高度)` 自适应高度：教室 `@room` 与备注不设行数上限并完整换行，名称在窄冲突列单行省略，宽卡可多行，教师只在宽卡显示（单行省略）；长文本会增加卡片高度，极端情况在窄列可能超出原节次高度并遮挡下方课程（已记入已知限制）。
 - 整周小组件：读取与“现在/下一节”相同的 `widget_snapshot`；标题显示学期与当前周；按 `WeekCalculator.orderedDays` 的星期起始顺序绘制 7 列 × 全部节次。当前周有效课程在起始节显示课程名（同格多课以 `/` 连接），延续节只填课程背景色；每次更新先对容器 `removeAllViews` 再添加行，避免 AppWidgetHost 复用视图时出现重复网格；课程 ARGB 以 `Int` 重载与浅底混合成可读背景。
 - 多版本规则：课表版本与作息版本分别独立保存；删除当前课表版本按原位置优先选择后续版本的 `activeTimetableIdAfterDelete`；删除当前作息时 AppViewModel 从其余作息中按相邻顺序选择节数足够的第一套作为替代，找不到则拒绝。课程按节次编号归属，修改作息只改变钟表时间，不迁移课程节次。
 
@@ -322,5 +322,7 @@ WebView 在每次 `onPageFinished` 注入页面助手：当 html/body 或门户 
 | P11 WebView 登录后空白修复 | 登录页与 WebVPN SPA 门户的像素级视口高度兜底；保留原门户入口 | 门户 DOM 与截图恢复显示；演示入口还原；单测、lint 与 Debug 构建通过 | 完成回归构建；复测仍需用户使用真实账号从原门户进入课表，不采集任何凭据 |
 | P12 登录后自动进入教务选择页 | 适配器增加可选 `academicEntryUrl`（当前指向 `https://mh.huznu.edu.cn/application-center` 业务直通车）；WebView 同窗口处理 `target=_blank` / `window.open`；EnUES 加载页重试调用 `window.onload`；原生读取页面真实 hash，每个 WebView 实例最多一次 `loadUrl` 进入选择页；保留原门户入口 | 模拟器验证加载页重试后可多次进入登录页、原生自动跳转仅触发一次且过期会话不会循环；core/data 单测、lint、Debug 构建通过 | 完成加载页重试与原生一次性跳转的模拟器日志验证；真实账号登录后在业务直通车点“师院教务管理系统”并进入课表读取仍未验收（不采集凭据） |
 | P13 校内 HTTP 登录跳转 | 适配器新增 `allowedHttpHosts`；manifest 接入 `network_security_config.xml`，仅校内域名放行明文；WebView 导航按适配器白名单放行 HTTP，其他 scheme/域名继续拦截 | 校内 HTTP 教务登录页可在 WebView 加载，非白名单 HTTP 被拦截；core/data 单测、lint、Debug 构建通过 | 模拟器已验证 `http://syjw.huznu.edu.cn/jwglxt/xtgl/login_slogin.html` 显示、`http://example.com` 被拦截；真实账号经业务直通车 SSO 的完整链路待用户重新登录复测 |
+| P14 学校名称与卡片完整显示 | `TimetableProfile.schoolName` 与编辑 UI、首页长标题、导入解析 `institutionName` 与确认后尝试回填；课程卡片自适应高度并完整展示教室/备注；core 测试补充 | core/data 单测、lint、Debug 构建通过；模拟器验证长标题与长教室/备注完整显示 | 完成：core 55 项、data 12 项通过，lint 0 errors，app 38 warning + 11 hint、data 2 warning；模拟器验收了学校名称编辑/首页标题与长文本卡片。真实账号导入后的自动回填未重测；极端长文本在窄冲突列可能超出原节次高度 |
+| P15 iOS 原生版本（计划） | 扫描仓库与 Xcode 环境；输出 iOS 实施计划、KMP XCFramework 导出配置、SwiftData/KMP 映射、目录结构、阶段任务；范围含复刻 Android 全功能并新增考试/本地通知 | 计划获确认后先修复 CoreSimulator 与工具链验证，再按 P0–P8 实施并逐阶段构建/测试 | **未开始实现**：`docs/iOS_IMPLEMENTATION_PLAN.md` 已生成并等待用户确认；当前环境 `simctl`/CoreSimulator 损坏且无现有 Xcode 工程、`shared` 模块 |
 
 以上边界与限制已记录在 `README.md`：安卓系统可能延迟非精确本地闹钟；WebView 登录取决于学校页面本身的兼容性；粘贴文本仅支持约定的行格式；截图识别依赖所配置的 BYO 服务；目前只有 Android 17 模拟器人工验收，没有物理真机验收，也没有仪器化/UI 自动化测试。

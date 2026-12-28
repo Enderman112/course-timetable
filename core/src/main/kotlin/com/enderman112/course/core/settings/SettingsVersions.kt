@@ -30,12 +30,14 @@ object SettingsVersions {
         firstWeekStart: LocalDate,
         weekStart: Int,
         activate: Boolean = true,
+        schoolName: String = "",
     ): AppSettings {
         require(id > 0 && current.timetableVersions.none { it.id == id }) { "课表版本编号无效" }
         validateTimetable(name, semesterName, weekStart)
         val profile = TimetableProfile(
             id = id,
             name = name.trim(),
+            schoolName = schoolName.trim(),
             semesterName = semesterName.trim(),
             firstWeekStart = firstWeekStart.toString(),
             weekStart = weekStart.coerceIn(1, 7),
@@ -53,6 +55,7 @@ object SettingsVersions {
         semesterName: String,
         firstWeekStart: LocalDate,
         weekStart: Int,
+        schoolName: String? = null,
     ): AppSettings {
         require(current.timetableVersions.any { it.id == id }) { "课表版本不存在" }
         validateTimetable(name, semesterName, weekStart)
@@ -61,6 +64,7 @@ object SettingsVersions {
                 if (version.id == id) {
                     version.copy(
                         name = name.trim(),
+                        schoolName = (schoolName ?: version.schoolName).trim(),
                         semesterName = semesterName.trim(),
                         firstWeekStart = firstWeekStart.toString(),
                         weekStart = weekStart.coerceIn(1, 7),

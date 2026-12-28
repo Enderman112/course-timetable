@@ -75,6 +75,7 @@ class ZfTimetableParserTest {
     fun parsesRealGridShapeAndPrefersGridTable() {
         val draft = ZfTimetableParser.parse(gridHtml, config)
         assertEquals(3, draft.courses.size)
+        assertEquals("湖州师范大学", draft.institutionName)
         assertTrue(draft.issues.isEmpty())
         val first = draft.courses[0].course
         assertEquals("生物化学与分子生物学", first.name)

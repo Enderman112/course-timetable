@@ -381,6 +381,27 @@ class AppViewModel @Inject constructor(
                         replaceExisting = replaceExisting,
                     )
                 }
+                val institution = session.draft.institutionName.trim()
+                if (institution.isNotEmpty()) {
+                    // Courses are already saved; a school-name refresh failure must not make
+                    // the import look failed. The user can still edit the name per timetable.
+                    try {
+                        val current = settingsRepository.current()
+                        val active = current.activeTimetable
+                        if (active.schoolName != institution) {
+                            settingsRepository.updateTimetable(
+                                id = active.id,
+                                name = active.name,
+                                semesterName = active.semesterName,
+                                firstWeekStart = active.firstWeekStartDate,
+                                weekStart = active.weekStart,
+                                schoolName = institution,
+                            )
+                        }
+                    } catch (_: Exception) {
+                        // Keep the import successful; the user can edit the school name later.
+                    }
+                }
                 refreshWidgetQuietly()
                 _importSession.value = null
                 val skipped = if (result.skippedCount > 0) "，跳过 ${result.skippedCount} 项无效/未选课程" else ""
@@ -696,6 +717,7 @@ class AppViewModel @Inject constructor(
         firstWeekStartRaw: String,
         weekStart: Int,
         copyFromId: Long?,
+        schoolName: String = "",
         onFinished: (String?) -> Unit,
     ) {
         viewModelScope.launch {
@@ -722,6 +744,7 @@ class AppViewModel @Inject constructor(
                     firstWeekStart = first,
                     weekStart = weekStart,
                     activate = false,
+                    schoolName = schoolName.trim(),
                 )
                 try {
                     if (source != null) courseRepository.copyCourses(source.id, created.id)
@@ -753,6 +776,7 @@ class AppViewModel @Inject constructor(
         semesterName: String,
         firstWeekStartRaw: String,
         weekStart: Int,
+        schoolName: String,
         onFinished: (String?) -> Unit,
     ) {
         viewModelScope.launch {
@@ -774,6 +798,7 @@ class AppViewModel @Inject constructor(
                     semesterName = semester,
                     firstWeekStart = first,
                     weekStart = weekStart,
+                    schoolName = schoolName.trim(),
                 )
                 refreshWidgetQuietly()
                 _message.value = "课表信息已保存"

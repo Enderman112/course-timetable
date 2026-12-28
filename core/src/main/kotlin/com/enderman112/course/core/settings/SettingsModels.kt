@@ -39,6 +39,8 @@ fun parseTimetableDate(raw: String): LocalDate? = try {
 data class TimetableProfile(
     val id: Long = DefaultTimetableId,
     val name: String = DefaultTimetableName,
+    /** 首页标题前展示的学校名称；学校导入成功后自动回填，也可手动修改或留空。 */
+    val schoolName: String = "",
     val semesterName: String = DefaultSemesterName,
     /** ISO yyyy-MM-dd；存储为字符串以保持 DataStore JSON 与 KMP 边界简单。 */
     val firstWeekStart: String = DefaultFirstWeekStart.toString(),

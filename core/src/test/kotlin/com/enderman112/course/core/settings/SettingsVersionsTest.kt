@@ -67,12 +67,14 @@ class SettingsVersionsTest {
             firstWeekStart = LocalDate.of(2027, 2, 22),
             weekStart = 7,
             activate = false,
+            schoolName = " 湖州师范大学 ",
         )
 
         assertEquals(listOf(1L, 10L), created.timetableVersions.map { it.id })
         assertEquals(1L, created.activeTimetableId)
         val plan = created.timetableVersions.last()
         assertEquals("Evening Plan", plan.name)
+        assertEquals("湖州师范大学", plan.schoolName)
         assertEquals("2027 Spring", plan.semesterName)
         assertEquals(LocalDate.of(2027, 2, 22), plan.firstWeekStartDate)
         assertEquals(7, plan.weekStart)
@@ -92,12 +94,37 @@ class SettingsVersionsTest {
             semesterName = "2027 Autumn",
             firstWeekStart = LocalDate.of(2027, 9, 6),
             weekStart = 1,
+            schoolName = "自定义学校",
         )
         assertEquals("Night Plan", edited.activeTimetable.name)
+        assertEquals("自定义学校", edited.activeTimetable.schoolName)
         assertEquals("2027 Autumn", edited.semesterName)
         assertEquals(LocalDate.of(2027, 9, 6), edited.firstWeekStart)
         assertEquals(1, edited.weekStart)
         assertEquals("Evening Plan", created.timetableVersions.last().name)
+        assertEquals("湖州师范大学", created.timetableVersions.last().schoolName)
+
+        val renamedWithoutSchoolName = SettingsVersions.updateTimetable(
+            current = edited,
+            id = 10L,
+            name = "Night Plan 2",
+            semesterName = "2027 Autumn",
+            firstWeekStart = LocalDate.of(2027, 9, 6),
+            weekStart = 1,
+        )
+        assertEquals("Night Plan 2", renamedWithoutSchoolName.activeTimetable.name)
+        assertEquals("自定义学校", renamedWithoutSchoolName.activeTimetable.schoolName)
+
+        val clearedSchoolName = SettingsVersions.updateTimetable(
+            current = renamedWithoutSchoolName,
+            id = 10L,
+            name = "Night Plan 2",
+            semesterName = "2027 Autumn",
+            firstWeekStart = LocalDate.of(2027, 9, 6),
+            weekStart = 1,
+            schoolName = "   ",
+        )
+        assertEquals("", clearedSchoolName.activeTimetable.schoolName)
 
         val withThird = SettingsVersions.createTimetable(
             current = edited,
