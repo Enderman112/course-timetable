@@ -46,7 +46,7 @@
 
 Android 1.0.2 的更新检查代码指向公开源码仓库 `Enderman112/course-timetable` 的 GitHub Release `releases/latest` 与同名 APK / `.sha256` 资产；Release 资产名、SHA-256 与正式版标记（不能勾选 pre-release / draft）是更新链路的一部分，发布时不要改名或省略校验文件。iOS 暂不在应用内检查或安装更新。
 
-**历史说明**：`v1.0.2` 曾通过独立的 `course-timetable-releases` 仓库做私有源码镜像发布，现已按要求撤回：镜像发布流程、`RELEASE_DEPLOY_KEY` secret 与 `v1.0.2` 标签均已移除，`course-timetable-releases` 仓库本体待管理员完成 GitHub 删除授权后删除。1.0.1 及更早版本内置的更新地址就是本仓库，当前最新正式 Release 为 v1.0.1，所以不会提示更新；发布下一个更高版本后即可恢复应用内更新。此前安装过已撤回 1.0.2 测试包的用户需手动安装下一次公开版本。
+**历史说明**：`v1.0.2` 曾通过独立的 `course-timetable-releases` 仓库做私有源码镜像发布，现已按要求撤回：镜像发布流程、`RELEASE_DEPLOY_KEY` secret 与 `v1.0.2` 标签均已移除，独立的 `course-timetable-releases` 仓库已删除。1.0.1 及更早版本内置的更新地址就是本仓库，当前最新正式 Release 为 v1.0.1，所以不会提示更新；发布下一个更高版本后即可恢复应用内更新。此前安装过已撤回 1.0.2 测试包的用户需手动安装下一次公开版本。
 
 ## Android 发布签名
 
