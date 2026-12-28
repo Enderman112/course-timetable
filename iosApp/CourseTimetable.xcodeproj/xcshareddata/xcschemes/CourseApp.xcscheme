@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "C139CA512EE43EDD376DED18"
+               BlueprintIdentifier = "F69B07A888D5FE666BA4708B"
                BuildableName = "CourseApp.app"
                BlueprintName = "CourseApp"
                ReferencedContainer = "container:CourseTimetable.xcodeproj">
@@ -30,7 +30,7 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "C139CA512EE43EDD376DED18"
+            BlueprintIdentifier = "F69B07A888D5FE666BA4708B"
             BuildableName = "CourseApp.app"
             BlueprintName = "CourseApp"
             ReferencedContainer = "container:CourseTimetable.xcodeproj">
@@ -53,7 +53,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "C139CA512EE43EDD376DED18"
+            BlueprintIdentifier = "F69B07A888D5FE666BA4708B"
             BuildableName = "CourseApp.app"
             BlueprintName = "CourseApp"
             ReferencedContainer = "container:CourseTimetable.xcodeproj">
@@ -70,7 +70,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "C139CA512EE43EDD376DED18"
+            BlueprintIdentifier = "F69B07A888D5FE666BA4708B"
             BuildableName = "CourseApp.app"
             BlueprintName = "CourseApp"
             ReferencedContainer = "container:CourseTimetable.xcodeproj">
