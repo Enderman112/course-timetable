@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ZfTimetableParserTest {
@@ -162,8 +163,19 @@ class ZfTimetableParserTest {
         assertEquals("湖州师范大学", config.schoolName)
         assertEquals("WEBVIEW_MANUAL", config.loginMode)
         assertEquals("/jwglxt/kbcx/xskbcx_cxXskbcxIndex.html", config.timetablePath)
+        assertNotNull(config.academicEntryUrl)
+        assertTrue(config.academicEntryUrl!!.startsWith("https://webvpn.huznu.edu.cn/http/"))
+        assertTrue(config.academicEntryUrl!!.contains("/jwglxt/kbcx/xskbcx_cxXskbcxIndex.html"))
         val broken = """{"id":"x","schoolName":"x","systemLabel":"x","loginMode":"WEBVIEW_MANUAL","entryUrl":"https://example.com","timetablePath":"/","firstWeekStartDate":"2026-13-40"}"""
         kotlin.test.assertFailsWith<IllegalArgumentException> { ZfAdapterConfigLoader.decode(broken) }
+    }
+
+    @Test
+    fun academicEntryUrlIsOptionalButMustBeHttp() {
+        val minimal = """{"id":"x","schoolName":"x","systemLabel":"x","loginMode":"WEBVIEW_MANUAL","entryUrl":"https://example.com","timetablePath":"/","firstWeekStartDate":"2026-09-07"}"""
+        assertNull(ZfAdapterConfigLoader.decode(minimal).academicEntryUrl)
+        val unsafe = minimal.replace("}", ""","academicEntryUrl":"javascript:alert(1)"}""")
+        kotlin.test.assertFailsWith<IllegalArgumentException> { ZfAdapterConfigLoader.decode(unsafe) }
     }
 
     @Test

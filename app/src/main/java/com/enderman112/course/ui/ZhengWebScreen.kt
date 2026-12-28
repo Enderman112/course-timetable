@@ -91,8 +91,8 @@ fun ZhengWebScreen(
     var canGoBack by remember { mutableStateOf(false) }
     var parsing by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
-    val viewportFitScript = remember(adapter.loginPageSelector) {
-        buildViewportFitScript(adapter.loginPageSelector)
+    val pageHelpersScript = remember(adapter.loginPageSelector, adapter.academicEntryUrl) {
+        buildPageHelpersScript(adapter.loginPageSelector, adapter.academicEntryUrl)
     }
 
     val closeAndClear: () -> Unit = {
@@ -230,7 +230,12 @@ fun ZhengWebScreen(
                                     canGoBack = view?.canGoBack() == true
                                     detected = hasTimetableUrl(url, adapter)
                                     // Work around collapsed viewport units on login and WebVPN SPA pages.
-                                    view?.evaluateJavascript(viewportFitScript, null)
+                                    view?.evaluateJavascript(pageHelpersScript, null)
+                                    if (adapter.academicEntryUrl != null &&
+                                        url?.contains("#/home/") == true
+                                    ) {
+                                        notice = "统一门户已登录，正在自动进入教务系统…"
+                                    }
                                 }
                             }
                             webChromeClient = object : WebChromeClient() {
@@ -364,18 +369,98 @@ private fun hasTimetableUrl(url: String?, adapter: ZfAdapterConfig): Boolean {
 }
 
 /**
- * Android WebView can resolve `100vh` / percentage root heights to 0 on the school's CAS login
- * page and on the WebVPN single-page portal, clipping the whole UI. Compute pixel heights from
- * `window.innerHeight` instead, and only override the root when it collapsed. The optional login
- * selector still comes from the adapter asset; no school-specific selector lives in parser code.
+ * Page helpers injected after load:
+ * - Android WebView resolves `100vh` / percentage root heights to 0 on some school CAS and WebVPN
+ *   pages. Compute pixel heights from `window.innerHeight`, overriding only collapsed roots.
+ * - The WebVPN portal and the Zhengfang login page use `target="_blank"` / `window.open` for SSO.
+ *   Route those https popups through the same WebView so they are not silently blocked.
+ * - When an adapter provides a school-side academic deep link, leave an authenticated app portal
+ *   workbench automatically. A short session guard prevents redirect loops.
+ *
+ * Login selector and academic URL both come from the adapter asset; none of this is in the parser.
  */
-private fun buildViewportFitScript(loginPageSelector: String?): String {
+private fun buildPageHelpersScript(loginPageSelector: String?, academicEntryUrl: String?): String {
     val quotedSelector = loginPageSelector
         ?.trim()
         ?.takeIf { it.isNotEmpty() }
         ?.let { JSONObject.quote(it) }
         ?: "null"
-    return """(function(){var selector=$quotedSelector;function fit(){var h=window.innerHeight||document.documentElement.clientHeight||0;if(h<=0){return;}var root=document.documentElement,body=document.body;if(window.__courseViewportFixed||Math.round(root.getBoundingClientRect().height)===0||!body||Math.round(body.getBoundingClientRect().height)===0){window.__courseViewportFixed=true;root.style.setProperty('height',h+'px','important');root.style.setProperty('min-height',h+'px','important');if(body){body.style.setProperty('height',h+'px','important');body.style.setProperty('min-height',h+'px','important');}}if(selector){var el=document.querySelector(selector);if(el){el.style.setProperty('height',h+'px','important');el.style.setProperty('min-height',h+'px','important');el.style.setProperty('overflow','auto','important');}}}fit();setTimeout(fit,350);if(!window.__courseViewportFitBound){window.__courseViewportFitBound=true;window.addEventListener('resize',fit);window.addEventListener('orientationchange',fit);if(window.visualViewport){window.visualViewport.addEventListener('resize',fit);}}})()"""
+    val quotedAcademicEntry = academicEntryUrl
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?.let { JSONObject.quote(it) }
+        ?: "null"
+    return """(function(){
+var selector=$quotedSelector,academic=$quotedAcademicEntry;
+function fit(){
+  var h=window.innerHeight||document.documentElement.clientHeight||0;
+  if(h<=0)return;
+  var root=document.documentElement,body=document.body;
+  if(window.__courseViewportFixed||Math.round(root.getBoundingClientRect().height)===0||!body||Math.round(body.getBoundingClientRect().height)===0){
+    window.__courseViewportFixed=true;
+    root.style.setProperty('height',h+'px','important');
+    root.style.setProperty('min-height',h+'px','important');
+    if(body){body.style.setProperty('height',h+'px','important');body.style.setProperty('min-height',h+'px','important');}
+  }
+  if(selector){
+    var el=document.querySelector(selector);
+    if(el){el.style.setProperty('height',h+'px','important');el.style.setProperty('min-height',h+'px','important');el.style.setProperty('overflow','auto','important');}
+  }
+}
+fit();setTimeout(fit,350);
+if(!window.__courseViewportFitBound){
+  window.__courseViewportFitBound=true;
+  window.addEventListener('resize',fit);
+  window.addEventListener('orientationchange',fit);
+  if(window.visualViewport){window.visualViewport.addEventListener('resize',fit);}
+}
+if(!window.__coursePopupFixed){
+  window.__coursePopupFixed=true;
+  document.addEventListener('click',function(e){
+    var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;
+    if(!a||String(a.target||'').toLowerCase()!=='_blank')return;
+    var h=a.href||'';
+    if(/^https?:\/\//i.test(h)){e.preventDefault();window.location.href=h;}
+  },true);
+  window.open=function(url){
+    if(!url)return null;
+    try{
+      var u=new URL(String(url),location.href).href;
+      if(/^https?:/i.test(u))window.location.href=u;
+    }catch(e){}
+    return null;
+  };
+}
+if(location.pathname==='/enclient/'&&document.querySelector('.lading_img_page')){
+  // The portal's loading page waits for window.onload before entering start.html.
+  // In some WebView cases that event is missed; run its own handler once so the
+  // page never stays on the blank loading image.
+  setTimeout(function(){
+    if(location.pathname==='/enclient/'&&typeof window.onload==='function'){
+      try{window.onload();}catch(e){}
+    }
+  },250);
+}
+if(academic){
+  var goAcademic=function(){
+    if(location.pathname.indexOf('/enclient/start.html')!==0)return;
+    if(location.hash.indexOf('#/home/')!==0){
+      try{sessionStorage.removeItem('__courseAcademicRedirectPending');}catch(e){}
+      return;
+    }
+    var pending=false;
+    try{pending=sessionStorage.getItem('__courseAcademicRedirectPending')==='1';}catch(e){}
+    if(pending)return;
+    try{sessionStorage.setItem('__courseAcademicRedirectPending','1');}catch(e){}
+    window.location.replace(academic);
+  };
+  goAcademic();
+  if(!window.__courseAcademicObserver){
+    window.__courseAcademicObserver=setInterval(goAcademic,600);
+    window.addEventListener('hashchange',goAcademic);
+  }
+}
+})()"""
 }
 
 /** 只提取当前页面已渲染的 <table>，不提交任何表单，也不读取 Cookie。 */

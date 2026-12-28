@@ -27,7 +27,7 @@ data class ZfFieldLabels(
 
 /**
  * Everything school-specific lives here. The parser below only consumes this contract.
- * The actual WebVPN session URL is never stored in this config.
+ * Entry URLs carry no session cookies or account credentials.
  */
 @Serializable
 data class ZfAdapterConfig(
@@ -36,6 +36,11 @@ data class ZfAdapterConfig(
     val systemLabel: String,
     val loginMode: String,
     val entryUrl: String,
+    /**
+     * Optional school-side deep link opened once the portal login has completed. It lets a
+     * deployment skip an intermediate app portal whose tile list is empty or unavailable.
+     */
+    val academicEntryUrl: String? = null,
     val timetablePath: String,
     val firstWeekStartDate: String,
     val timeoutSeconds: Int = 25,
@@ -56,6 +61,11 @@ object ZfAdapterConfigLoader {
         require(config.loginMode.isNotBlank()) { "适配器配置缺少登录方式" }
         require(config.entryUrl.startsWith("https://") || config.entryUrl.startsWith("http://")) {
             "适配器入口地址必须是 http(s) URL"
+        }
+        config.academicEntryUrl?.let { url ->
+            require(url.startsWith("https://") || url.startsWith("http://")) {
+                "适配器教务入口地址必须是 http(s) URL"
+            }
         }
         require(config.timetablePath.isNotBlank()) { "适配器配置缺少课表页路径" }
         try {
