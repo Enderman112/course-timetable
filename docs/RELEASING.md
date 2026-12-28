@@ -11,15 +11,15 @@
 
 - Git tag 使用 `vX.Y.Z`，必须与 Android / iOS 的 `X.Y.Z` 完全一致。
 - 发布说明：创建 `docs/releases/vX.Y.Z.md`。
-- 当前版本：`1.0.0`（Android `versionCode=1`，iOS build `1`），对应 tag `v1.0.0`。
+- 当前版本：`1.0.1`（Android `versionCode=2`，iOS build `2`），对应 tag `v1.0.1`。
 
 ## 发布步骤
 
-1. 修改三处版本号和一个发布说明文件，README 顶部或变更摘要按需同步。
+1. **同时修改 Android 与 iOS 的版本号**（除支付、系统小组件等平台专属实现外，本项目后续只增加跨平台功能，必须两端一起 bump），并新增 `docs/releases/vX.Y.Z.md`；README 顶部或变更摘要按需同步。
 2. 运行回归：
 
    ```bash
-   ./gradlew --no-daemon :shared:jvmTest :data:testDebugUnitTest :data:lintDebug :app:lintDebug :app:assembleDebug
+   ./gradlew --no-daemon :shared:jvmTest :data:testDebugUnitTest :app:testDebugUnitTest :data:lintDebug :app:lintDebug :app:assembleDebug
    ```
 
 3. 提交并推送 `main`。
@@ -35,6 +35,8 @@
    - `course-timetable-X.Y.Z.apk.sha256`
 
 发布工作流不会把 iOS 打包成 IPA；iOS 源码随同一 tag 发布，需在 Xcode 用自己的 Team 与 bundle id 签名构建。不要移动或覆盖已发布的 tag；修复问题请发布新补丁版本。
+
+Android 1.0.1 起，应用内更新直接消费 GitHub Release 的 `releases/latest` 与同名 APK / `.sha256` 资产；Release 资产名、SHA-256 与正式版标记（不能勾选 pre-release / draft）是更新链路的一部分，发布时不要改名或省略校验文件。iOS 暂不在应用内检查或安装更新。
 
 ## Android 发布签名
 

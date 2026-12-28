@@ -73,7 +73,7 @@ jobs:
           chmod 600 .release/release.keystore .release/signing.properties
 
       - name: Unit tests, lint and signed release build
-        run: ./gradlew --no-daemon :shared:jvmTest :data:testDebugUnitTest :data:lintDebug :app:lintDebug :app:assembleRelease
+        run: ./gradlew --no-daemon :shared:jvmTest :data:testDebugUnitTest :app:testDebugUnitTest :data:lintDebug :app:lintDebug :app:assembleRelease
 
       - name: Verify signed APK
         run: |

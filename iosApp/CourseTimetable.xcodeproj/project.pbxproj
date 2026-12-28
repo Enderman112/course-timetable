@@ -7,48 +7,48 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		067B8C6AEED21588CAAE0315 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20C8359EAA888D5D3683B8D6 /* AppModel.swift */; };
-		0756CB81F40303C26F2DBB95 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DD4F211943D1ECE3781D9BE /* Models.swift */; };
-		1C9A36BDDD0CE0DAE61CCA5A /* CourseWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1C4EF2BB6EB15FE427AB686B /* CourseWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		257355F1C27264976023FEC9 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E160C64A51D74A622833D029 /* HomeView.swift */; };
-		3E4129960F6E1CBA2D0AC20F /* CourseWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C7EF01B7C668159CF7328E6 /* CourseWidget.swift */; };
-		432DE3ECB158905065097692 /* TimetableEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6945B4EDE53BCB104DBFA803 /* TimetableEditorView.swift */; };
-		4956DB277BB8CA11F3BB33F5 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1C6A1698E01F0F08A2501947 /* Foundation.framework */; };
-		52CB5520F77BC7D74E3D33DF /* ZhengWebScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36B63F44F7289412781D5882 /* ZhengWebScreen.swift */; };
-		53E6BFABB008455A22247BF2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B81C4C2B510500045CDF44A8 /* Assets.xcassets */; };
-		57A18EF544E38D62F1147FF1 /* ImportViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B92947565D3EDCC9267CA38 /* ImportViews.swift */; };
-		65826F57C9D47BF1CCE76F62 /* Design.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0C04E217C4D64268017EEBD /* Design.swift */; };
-		93E091376EF2538D8F34DE9D /* CourseApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43D4B441320922A9984A6267 /* CourseApp.swift */; };
-		968B34EE3319B452DBC1BFD6 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00CBBF0859C2A2B51F3492C /* SettingsView.swift */; };
-		99A3EC6C74121C082D0276EE /* Navigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D2284A9BC76A25B7E482AF /* Navigation.swift */; };
-		A9288E9037D00F9DE973EFEF /* Kmp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC3765CFC34132979DB04185 /* Kmp.swift */; };
-		AA18982B66309FDDC984B3FB /* SettingsExtraViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37B97B5211F6174D2080A830 /* SettingsExtraViews.swift */; };
-		BECA8720DE9E3FA5FF4F551D /* PeriodEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5548ED274133E01E5D6ACA2B /* PeriodEditorView.swift */; };
-		C4CB5C6A0F68839BAE018DDB /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4EEA242DFE9923DAD3F68A6 /* ContentView.swift */; };
-		D02ACB82A4EB7EB93A790A97 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1C6A1698E01F0F08A2501947 /* Foundation.framework */; };
-		EB83A4B35F3FC87C00E2C045 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67CAA7D8EBA622B4B50AF148 /* KeychainStore.swift */; };
-		F4ED0EA31293FCB5462ED15C /* ByoImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08FD2D038B9EA1F0EA00D81E /* ByoImportView.swift */; };
-		FAF2007DAE144957C615311A /* CourseEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 242D3169D4A6ED9AD039A713 /* CourseEditorView.swift */; };
+		06748E901605A121674CDCF0 /* ByoImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EA0695D293F30A555442432 /* ByoImportView.swift */; };
+		0C578DFF8DA1D91B545934A7 /* Kmp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8ABABEE5963C28C97665564 /* Kmp.swift */; };
+		2B519912EB2B9E02761A5E21 /* ZhengWebScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF995E37FE9DF7B898ED68D2 /* ZhengWebScreen.swift */; };
+		30611B380AFF9DC8B6355DE2 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A6A1A4B40A482815CC4CD81 /* AppModel.swift */; };
+		3217A934278362AA9274DCD2 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0E17F5D3B921F5B5FD59B686 /* Foundation.framework */; };
+		432F290C5C87D5E449369158 /* CourseEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48B16C3417DF16570D51FFA9 /* CourseEditorView.swift */; };
+		4B4B49E1FB8815D3EDED68B5 /* CourseApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB745873E65BFD1DFE402B0F /* CourseApp.swift */; };
+		4EE452E09262D2A633B61870 /* CourseWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 231AB7FCD722E1A9EC54039A /* CourseWidget.swift */; };
+		59AA8BF45A6ABF89A088EDDF /* ImportViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDD2F569A4A2C65EC166A57A /* ImportViews.swift */; };
+		66B3462872DC279DA9D875A2 /* Navigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01784D532D553ABB640C7ED7 /* Navigation.swift */; };
+		681044F80FCF0413F1417B8D /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EF8F0DA2D98A1354A8027A4 /* KeychainStore.swift */; };
+		7290B854EA993BC8E0813876 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0E17F5D3B921F5B5FD59B686 /* Foundation.framework */; };
+		73B1171078D0A8D5717D30BF /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6056B9E48917C7B14D0F1E19 /* Models.swift */; };
+		7C5C94EFE7CACFC83C77E3FA /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C49C7709C476D7FB725B9143 /* SettingsView.swift */; };
+		94AB35C9D13258E5AC29A98A /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57F617BB361A74BBBE89A1BA /* ContentView.swift */; };
+		9C269B356BFB59AEE3631BDD /* SettingsExtraViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8E06D3BAC050F0FE08D5DFE /* SettingsExtraViews.swift */; };
+		B1A9F4C32969706D9FBFD12A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F4FCFBE33BBC96BA5FB0FB05 /* Assets.xcassets */; };
+		B1BE53187B5848FBF854BB7B /* TimetableEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B44AB60AA5C86F6E2DC36C68 /* TimetableEditorView.swift */; };
+		DC5782BDD61C29E5123C800D /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEA47EFECD82AD93D4E8DE3C /* HomeView.swift */; };
+		DC910725951F10BA2B6A0054 /* PeriodEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08B14B3BEAFDA754816357B0 /* PeriodEditorView.swift */; };
+		ECD112A3648B006A50D7C2BC /* CourseWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 41B7D11A3BA3183041C39AA8 /* CourseWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F29A7086CC2D185C20A52526 /* Design.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A3BB7A5E4554C7157AB5D28 /* Design.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		57D52CFC4EE8ED0DE30B699C /* PBXContainerItemProxy */ = {
+		F034721CA27FFC923D337FD2 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = 21C22E61D01F9BC68EC27DE1 /* Project object */;
+			containerPortal = 17C62C200B21FB8644F33904 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = 22CCFC87A7831D7E1EDA78B5;
+			remoteGlobalIDString = CB28C12DA9E06E32BB7C5D99;
 			remoteInfo = CourseWidget;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
-		14DFAD8E371201A595071671 /* Embed Foundation Extensions */ = {
+		7252368C1A91E1117230B3BA /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				1C9A36BDDD0CE0DAE61CCA5A /* CourseWidget.appex in Embed Foundation Extensions */,
+				ECD112A3648B006A50D7C2BC /* CourseWidget.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -56,148 +56,168 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		02049509175F3F447C7F1E8F /* CourseApp.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = CourseApp.entitlements; sourceTree = "<group>"; };
-		08FD2D038B9EA1F0EA00D81E /* ByoImportView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ByoImportView.swift; sourceTree = "<group>"; };
-		1C4EF2BB6EB15FE427AB686B /* CourseWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CourseWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		1C6A1698E01F0F08A2501947 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
-		1C7EF01B7C668159CF7328E6 /* CourseWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CourseWidget.swift; sourceTree = "<group>"; };
-		20C8359EAA888D5D3683B8D6 /* AppModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
-		242D3169D4A6ED9AD039A713 /* CourseEditorView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CourseEditorView.swift; sourceTree = "<group>"; };
-		2A419DF33F0FE4E5F1CC2B74 /* CourseApp-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "CourseApp-Info.plist"; sourceTree = "<group>"; };
-		2DD4F211943D1ECE3781D9BE /* Models.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
-		36B63F44F7289412781D5882 /* ZhengWebScreen.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ZhengWebScreen.swift; sourceTree = "<group>"; };
-		37B97B5211F6174D2080A830 /* SettingsExtraViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsExtraViews.swift; sourceTree = "<group>"; };
-		435C1B44F8AC5D8E4977E75C /* CourseApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CourseApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		43D4B441320922A9984A6267 /* CourseApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CourseApp.swift; sourceTree = "<group>"; };
-		4B92947565D3EDCC9267CA38 /* ImportViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ImportViews.swift; sourceTree = "<group>"; };
-		5548ED274133E01E5D6ACA2B /* PeriodEditorView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PeriodEditorView.swift; sourceTree = "<group>"; };
-		67CAA7D8EBA622B4B50AF148 /* KeychainStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
-		6945B4EDE53BCB104DBFA803 /* TimetableEditorView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TimetableEditorView.swift; sourceTree = "<group>"; };
-		870F99AB8DEEFA10D1924975 /* CourseWidget-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "CourseWidget-Info.plist"; sourceTree = "<group>"; };
-		A0292A36B36D4BAD881DA56A /* CourseWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = CourseWidget.entitlements; sourceTree = "<group>"; };
-		A4EEA242DFE9923DAD3F68A6 /* ContentView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
-		B00CBBF0859C2A2B51F3492C /* SettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
-		B81C4C2B510500045CDF44A8 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		D0D2284A9BC76A25B7E482AF /* Navigation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Navigation.swift; sourceTree = "<group>"; };
-		DC3765CFC34132979DB04185 /* Kmp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Kmp.swift; sourceTree = "<group>"; };
-		E0C04E217C4D64268017EEBD /* Design.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Design.swift; sourceTree = "<group>"; };
-		E160C64A51D74A622833D029 /* HomeView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		01784D532D553ABB640C7ED7 /* Navigation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Navigation.swift; sourceTree = "<group>"; };
+		08B14B3BEAFDA754816357B0 /* PeriodEditorView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PeriodEditorView.swift; sourceTree = "<group>"; };
+		0E17F5D3B921F5B5FD59B686 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		231AB7FCD722E1A9EC54039A /* CourseWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CourseWidget.swift; sourceTree = "<group>"; };
+		3EF8F0DA2D98A1354A8027A4 /* KeychainStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
+		41B7D11A3BA3183041C39AA8 /* CourseWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CourseWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		48B16C3417DF16570D51FFA9 /* CourseEditorView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CourseEditorView.swift; sourceTree = "<group>"; };
+		4A3BB7A5E4554C7157AB5D28 /* Design.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Design.swift; sourceTree = "<group>"; };
+		4A6A1A4B40A482815CC4CD81 /* AppModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		54F18C0EB1B6AF47B78BCA6A /* CourseApp-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "CourseApp-Info.plist"; sourceTree = "<group>"; };
+		57F617BB361A74BBBE89A1BA /* ContentView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		6056B9E48917C7B14D0F1E19 /* Models.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		90AD651F8AD5D4A2582A1D00 /* CourseApp.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = CourseApp.entitlements; sourceTree = "<group>"; };
+		934F1C3A808652ACB130C15A /* CourseApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CourseApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9EA0695D293F30A555442432 /* ByoImportView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ByoImportView.swift; sourceTree = "<group>"; };
+		AB3CEC7DD361CCFF01FB3337 /* CourseWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = CourseWidget.entitlements; sourceTree = "<group>"; };
+		AF995E37FE9DF7B898ED68D2 /* ZhengWebScreen.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ZhengWebScreen.swift; sourceTree = "<group>"; };
+		B44AB60AA5C86F6E2DC36C68 /* TimetableEditorView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TimetableEditorView.swift; sourceTree = "<group>"; };
+		B8ABABEE5963C28C97665564 /* Kmp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Kmp.swift; sourceTree = "<group>"; };
+		B8E06D3BAC050F0FE08D5DFE /* SettingsExtraViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsExtraViews.swift; sourceTree = "<group>"; };
+		C49C7709C476D7FB725B9143 /* SettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		DB745873E65BFD1DFE402B0F /* CourseApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CourseApp.swift; sourceTree = "<group>"; };
+		DEA47EFECD82AD93D4E8DE3C /* HomeView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		EC23D48CF25D558C146E5699 /* CourseWidget-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "CourseWidget-Info.plist"; sourceTree = "<group>"; };
+		EDD2F569A4A2C65EC166A57A /* ImportViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ImportViews.swift; sourceTree = "<group>"; };
+		F4FCFBE33BBC96BA5FB0FB05 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		A402601A16F030B5E73B93E1 /* Frameworks */ = {
+		129C96C13B6B5555075F07C5 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				4956DB277BB8CA11F3BB33F5 /* Foundation.framework in Frameworks */,
+				7290B854EA993BC8E0813876 /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		AF885372482F53315791B996 /* Frameworks */ = {
+		CDC03FC296D22BE44ADBBC2D /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				D02ACB82A4EB7EB93A790A97 /* Foundation.framework in Frameworks */,
+				3217A934278362AA9274DCD2 /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		18BC1EFFECBB058EF7A3F433 /* Config */ = {
+		00820DF616802A45BA4A2800 /* Config */ = {
 			isa = PBXGroup;
 			children = (
-				2A419DF33F0FE4E5F1CC2B74 /* CourseApp-Info.plist */,
-				02049509175F3F447C7F1E8F /* CourseApp.entitlements */,
-				870F99AB8DEEFA10D1924975 /* CourseWidget-Info.plist */,
-				A0292A36B36D4BAD881DA56A /* CourseWidget.entitlements */,
+				54F18C0EB1B6AF47B78BCA6A /* CourseApp-Info.plist */,
+				90AD651F8AD5D4A2582A1D00 /* CourseApp.entitlements */,
+				EC23D48CF25D558C146E5699 /* CourseWidget-Info.plist */,
+				AB3CEC7DD361CCFF01FB3337 /* CourseWidget.entitlements */,
 			);
 			name = Config;
 			path = Config;
 			sourceTree = "<group>";
 		};
-		334401EA4783E46E872BA5D0 /* Products */ = {
+		378FF7C7412FD3AB5F03CA44 /* CourseWidget */ = {
 			isa = PBXGroup;
 			children = (
-				435C1B44F8AC5D8E4977E75C /* CourseApp.app */,
-				1C4EF2BB6EB15FE427AB686B /* CourseWidget.appex */,
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
-		3CBCFA6B97957DBBBADBD6CE = {
-			isa = PBXGroup;
-			children = (
-				334401EA4783E46E872BA5D0 /* Products */,
-				41CA2A7D2EB345666A07F6D4 /* Frameworks */,
-				C6389D613DB167DFDF3FB37E /* CourseApp */,
-				DA9120DA8E2A5260F30D53D9 /* CourseWidget */,
-				18BC1EFFECBB058EF7A3F433 /* Config */,
-			);
-			sourceTree = "<group>";
-		};
-		41CA2A7D2EB345666A07F6D4 /* Frameworks */ = {
-			isa = PBXGroup;
-			children = (
-				BA261608C53A4151EB5A67D4 /* iOS */,
-			);
-			name = Frameworks;
-			sourceTree = "<group>";
-		};
-		BA261608C53A4151EB5A67D4 /* iOS */ = {
-			isa = PBXGroup;
-			children = (
-				1C6A1698E01F0F08A2501947 /* Foundation.framework */,
-			);
-			name = iOS;
-			sourceTree = "<group>";
-		};
-		C6389D613DB167DFDF3FB37E /* CourseApp */ = {
-			isa = PBXGroup;
-			children = (
-				20C8359EAA888D5D3683B8D6 /* AppModel.swift */,
-				08FD2D038B9EA1F0EA00D81E /* ByoImportView.swift */,
-				A4EEA242DFE9923DAD3F68A6 /* ContentView.swift */,
-				43D4B441320922A9984A6267 /* CourseApp.swift */,
-				242D3169D4A6ED9AD039A713 /* CourseEditorView.swift */,
-				E0C04E217C4D64268017EEBD /* Design.swift */,
-				E160C64A51D74A622833D029 /* HomeView.swift */,
-				4B92947565D3EDCC9267CA38 /* ImportViews.swift */,
-				67CAA7D8EBA622B4B50AF148 /* KeychainStore.swift */,
-				DC3765CFC34132979DB04185 /* Kmp.swift */,
-				2DD4F211943D1ECE3781D9BE /* Models.swift */,
-				D0D2284A9BC76A25B7E482AF /* Navigation.swift */,
-				5548ED274133E01E5D6ACA2B /* PeriodEditorView.swift */,
-				37B97B5211F6174D2080A830 /* SettingsExtraViews.swift */,
-				B00CBBF0859C2A2B51F3492C /* SettingsView.swift */,
-				6945B4EDE53BCB104DBFA803 /* TimetableEditorView.swift */,
-				36B63F44F7289412781D5882 /* ZhengWebScreen.swift */,
-				B81C4C2B510500045CDF44A8 /* Assets.xcassets */,
-			);
-			name = CourseApp;
-			path = CourseApp;
-			sourceTree = "<group>";
-		};
-		DA9120DA8E2A5260F30D53D9 /* CourseWidget */ = {
-			isa = PBXGroup;
-			children = (
-				1C7EF01B7C668159CF7328E6 /* CourseWidget.swift */,
+				231AB7FCD722E1A9EC54039A /* CourseWidget.swift */,
 			);
 			name = CourseWidget;
 			path = CourseWidget;
 			sourceTree = "<group>";
 		};
+		6365FBC0FF4CAB2403053432 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				8BA05C911852ABAAEB87BABA /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		68A6241DF8470D79F5E82B69 /* CourseApp */ = {
+			isa = PBXGroup;
+			children = (
+				4A6A1A4B40A482815CC4CD81 /* AppModel.swift */,
+				9EA0695D293F30A555442432 /* ByoImportView.swift */,
+				57F617BB361A74BBBE89A1BA /* ContentView.swift */,
+				DB745873E65BFD1DFE402B0F /* CourseApp.swift */,
+				48B16C3417DF16570D51FFA9 /* CourseEditorView.swift */,
+				4A3BB7A5E4554C7157AB5D28 /* Design.swift */,
+				DEA47EFECD82AD93D4E8DE3C /* HomeView.swift */,
+				EDD2F569A4A2C65EC166A57A /* ImportViews.swift */,
+				3EF8F0DA2D98A1354A8027A4 /* KeychainStore.swift */,
+				B8ABABEE5963C28C97665564 /* Kmp.swift */,
+				6056B9E48917C7B14D0F1E19 /* Models.swift */,
+				01784D532D553ABB640C7ED7 /* Navigation.swift */,
+				08B14B3BEAFDA754816357B0 /* PeriodEditorView.swift */,
+				B8E06D3BAC050F0FE08D5DFE /* SettingsExtraViews.swift */,
+				C49C7709C476D7FB725B9143 /* SettingsView.swift */,
+				B44AB60AA5C86F6E2DC36C68 /* TimetableEditorView.swift */,
+				AF995E37FE9DF7B898ED68D2 /* ZhengWebScreen.swift */,
+				F4FCFBE33BBC96BA5FB0FB05 /* Assets.xcassets */,
+			);
+			name = CourseApp;
+			path = CourseApp;
+			sourceTree = "<group>";
+		};
+		8BA05C911852ABAAEB87BABA /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				0E17F5D3B921F5B5FD59B686 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		94428A359D8F5DD3F0FAC42A = {
+			isa = PBXGroup;
+			children = (
+				FE9D54F9A59CB1DD069F4DCC /* Products */,
+				6365FBC0FF4CAB2403053432 /* Frameworks */,
+				68A6241DF8470D79F5E82B69 /* CourseApp */,
+				378FF7C7412FD3AB5F03CA44 /* CourseWidget */,
+				00820DF616802A45BA4A2800 /* Config */,
+			);
+			sourceTree = "<group>";
+		};
+		FE9D54F9A59CB1DD069F4DCC /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				934F1C3A808652ACB130C15A /* CourseApp.app */,
+				41B7D11A3BA3183041C39AA8 /* CourseWidget.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		22CCFC87A7831D7E1EDA78B5 /* CourseWidget */ = {
+		C139CA512EE43EDD376DED18 /* CourseApp */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = BB2D1AD9B1323E6ABB71752B /* Build configuration list for PBXNativeTarget "CourseWidget" */;
+			buildConfigurationList = 30F16A527EE78708595BC8D8 /* Build configuration list for PBXNativeTarget "CourseApp" */;
 			buildPhases = (
-				854366DAEBA5A3EE09EF06EE /* Build Shared framework */,
-				F1F2DB8CF5D4144ED8EA01EB /* Sources */,
-				A402601A16F030B5E73B93E1 /* Frameworks */,
-				F6074F35BC42DEDA36EA822F /* Resources */,
+				2DC56DF71B90174226204709 /* Build Shared framework */,
+				59DD69F56E553487486689B4 /* Sources */,
+				CDC03FC296D22BE44ADBBC2D /* Frameworks */,
+				47D7E758BB07E04E097D7CA7 /* Resources */,
+				7252368C1A91E1117230B3BA /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				EF1125E04C6A2CEB81E4381D /* PBXTargetDependency */,
+			);
+			name = CourseApp;
+			productName = CourseApp;
+			productReference = 934F1C3A808652ACB130C15A /* CourseApp.app */;
+			productType = "com.apple.product-type.application";
+		};
+		CB28C12DA9E06E32BB7C5D99 /* CourseWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7713B989E3A183A3EF429F3C /* Build configuration list for PBXNativeTarget "CourseWidget" */;
+			buildPhases = (
+				FFB93210365550D999BD1B2E /* Build Shared framework */,
+				D919E2F5693671994C159889 /* Sources */,
+				129C96C13B6B5555075F07C5 /* Frameworks */,
+				BCE1B5EA22CC9E948702042D /* Resources */,
 			);
 			buildRules = (
 			);
@@ -205,39 +225,19 @@
 			);
 			name = CourseWidget;
 			productName = CourseWidget;
-			productReference = 1C4EF2BB6EB15FE427AB686B /* CourseWidget.appex */;
+			productReference = 41B7D11A3BA3183041C39AA8 /* CourseWidget.appex */;
 			productType = "com.apple.product-type.app-extension";
-		};
-		B83887E39DF10CB0981E402B /* CourseApp */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = F6E25E9950B3FFDBCB4A8306 /* Build configuration list for PBXNativeTarget "CourseApp" */;
-			buildPhases = (
-				F83114D31EB414154F858B8D /* Build Shared framework */,
-				3C0CAA3B0A33304485386838 /* Sources */,
-				AF885372482F53315791B996 /* Frameworks */,
-				7263559F5365CF155EE4FC32 /* Resources */,
-				14DFAD8E371201A595071671 /* Embed Foundation Extensions */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				990CB151BB96EBFA70EF4DCC /* PBXTargetDependency */,
-			);
-			name = CourseApp;
-			productName = CourseApp;
-			productReference = 435C1B44F8AC5D8E4977E75C /* CourseApp.app */;
-			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		21C22E61D01F9BC68EC27DE1 /* Project object */ = {
+		17C62C200B21FB8644F33904 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				LastSwiftUpdateCheck = 2710;
 				LastUpgradeCheck = 2710;
 			};
-			buildConfigurationList = C765E065B43927B5E18B3091 /* Build configuration list for PBXProject "CourseTimetable" */;
+			buildConfigurationList = E229A6F7DECCDF9ACCCECC3A /* Build configuration list for PBXProject "CourseTimetable" */;
 			compatibilityVersion = "Xcode 3.2";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -245,29 +245,29 @@
 				en,
 				Base,
 			);
-			mainGroup = 3CBCFA6B97957DBBBADBD6CE;
+			mainGroup = 94428A359D8F5DD3F0FAC42A;
 			minimizedProjectReferenceProxies = 0;
 			preferredProjectObjectVersion = 100;
-			productRefGroup = 334401EA4783E46E872BA5D0 /* Products */;
+			productRefGroup = FE9D54F9A59CB1DD069F4DCC /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				B83887E39DF10CB0981E402B /* CourseApp */,
-				22CCFC87A7831D7E1EDA78B5 /* CourseWidget */,
+				C139CA512EE43EDD376DED18 /* CourseApp */,
+				CB28C12DA9E06E32BB7C5D99 /* CourseWidget */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		7263559F5365CF155EE4FC32 /* Resources */ = {
+		47D7E758BB07E04E097D7CA7 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				53E6BFABB008455A22247BF2 /* Assets.xcassets in Resources */,
+				B1A9F4C32969706D9FBFD12A /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		F6074F35BC42DEDA36EA822F /* Resources */ = {
+		BCE1B5EA22CC9E948702042D /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -277,7 +277,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		854366DAEBA5A3EE09EF06EE /* Build Shared framework */ = {
+		2DC56DF71B90174226204709 /* Build Shared framework */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -295,7 +295,7 @@
 			shellPath = /bin/sh;
 			shellScript = "if [ \"${SKIP_SHARED_BUILD:-0}\" = \"1\" ]; then\n  echo \"Skipping Shared framework build (SKIP_SHARED_BUILD=1)\"\n  exit 0\nfi\ncd \"${SRCROOT}/..\"\n./gradlew :shared:embedAndSignAppleFrameworkForXcode\n";
 		};
-		F83114D31EB414154F858B8D /* Build Shared framework */ = {
+		FFB93210365550D999BD1B2E /* Build Shared framework */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -316,51 +316,51 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		3C0CAA3B0A33304485386838 /* Sources */ = {
+		59DD69F56E553487486689B4 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				067B8C6AEED21588CAAE0315 /* AppModel.swift in Sources */,
-				F4ED0EA31293FCB5462ED15C /* ByoImportView.swift in Sources */,
-				C4CB5C6A0F68839BAE018DDB /* ContentView.swift in Sources */,
-				93E091376EF2538D8F34DE9D /* CourseApp.swift in Sources */,
-				FAF2007DAE144957C615311A /* CourseEditorView.swift in Sources */,
-				65826F57C9D47BF1CCE76F62 /* Design.swift in Sources */,
-				257355F1C27264976023FEC9 /* HomeView.swift in Sources */,
-				57A18EF544E38D62F1147FF1 /* ImportViews.swift in Sources */,
-				EB83A4B35F3FC87C00E2C045 /* KeychainStore.swift in Sources */,
-				A9288E9037D00F9DE973EFEF /* Kmp.swift in Sources */,
-				0756CB81F40303C26F2DBB95 /* Models.swift in Sources */,
-				99A3EC6C74121C082D0276EE /* Navigation.swift in Sources */,
-				BECA8720DE9E3FA5FF4F551D /* PeriodEditorView.swift in Sources */,
-				AA18982B66309FDDC984B3FB /* SettingsExtraViews.swift in Sources */,
-				968B34EE3319B452DBC1BFD6 /* SettingsView.swift in Sources */,
-				432DE3ECB158905065097692 /* TimetableEditorView.swift in Sources */,
-				52CB5520F77BC7D74E3D33DF /* ZhengWebScreen.swift in Sources */,
+				30611B380AFF9DC8B6355DE2 /* AppModel.swift in Sources */,
+				06748E901605A121674CDCF0 /* ByoImportView.swift in Sources */,
+				94AB35C9D13258E5AC29A98A /* ContentView.swift in Sources */,
+				4B4B49E1FB8815D3EDED68B5 /* CourseApp.swift in Sources */,
+				432F290C5C87D5E449369158 /* CourseEditorView.swift in Sources */,
+				F29A7086CC2D185C20A52526 /* Design.swift in Sources */,
+				DC5782BDD61C29E5123C800D /* HomeView.swift in Sources */,
+				59AA8BF45A6ABF89A088EDDF /* ImportViews.swift in Sources */,
+				681044F80FCF0413F1417B8D /* KeychainStore.swift in Sources */,
+				0C578DFF8DA1D91B545934A7 /* Kmp.swift in Sources */,
+				73B1171078D0A8D5717D30BF /* Models.swift in Sources */,
+				66B3462872DC279DA9D875A2 /* Navigation.swift in Sources */,
+				DC910725951F10BA2B6A0054 /* PeriodEditorView.swift in Sources */,
+				9C269B356BFB59AEE3631BDD /* SettingsExtraViews.swift in Sources */,
+				7C5C94EFE7CACFC83C77E3FA /* SettingsView.swift in Sources */,
+				B1BE53187B5848FBF854BB7B /* TimetableEditorView.swift in Sources */,
+				2B519912EB2B9E02761A5E21 /* ZhengWebScreen.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		F1F2DB8CF5D4144ED8EA01EB /* Sources */ = {
+		D919E2F5693671994C159889 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				3E4129960F6E1CBA2D0AC20F /* CourseWidget.swift in Sources */,
+				4EE452E09262D2A633B61870 /* CourseWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		990CB151BB96EBFA70EF4DCC /* PBXTargetDependency */ = {
+		EF1125E04C6A2CEB81E4381D /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = CourseWidget;
-			target = 22CCFC87A7831D7E1EDA78B5 /* CourseWidget */;
-			targetProxy = 57D52CFC4EE8ED0DE30B699C /* PBXContainerItemProxy */;
+			target = CB28C12DA9E06E32BB7C5D99 /* CourseWidget */;
+			targetProxy = F034721CA27FFC923D337FD2 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
-		2488D894A0D2E795D53CD918 /* Debug */ = {
+		1E3873218F9B59FD46AC81DF /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -422,41 +422,7 @@
 			};
 			name = Debug;
 		};
-		40F7E29597BC675E51AFBB7B /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				CODE_SIGN_ENTITLEMENTS = Config/CourseApp.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				FRAMEWORK_SEARCH_PATHS = (
-					"$(inherited)",
-					"$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
-				);
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = "Config/CourseApp-Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 1.0.0;
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-framework",
-					Shared,
-				);
-				OTHER_SWIFT_FLAGS = "$(inherited) -disable-sandbox";
-				PRODUCT_BUNDLE_IDENTIFIER = com.enderman112.course;
-				PRODUCT_NAME = CourseApp;
-				SDKROOT = iphoneos;
-				SWIFT_STRICT_CONCURRENCY = minimal;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
-		837EBFE9BD4A0350CFBA0B82 /* Release */ = {
+		3F687F5D5D17BF6DE3F0D49B /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -511,76 +477,7 @@
 			};
 			name = Release;
 		};
-		847AE0139F3C895980542D8D /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				CODE_SIGN_ENTITLEMENTS = Config/CourseWidget.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				FRAMEWORK_SEARCH_PATHS = (
-					"$(inherited)",
-					"$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
-				);
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = "Config/CourseWidget-Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 1.0.0;
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-framework",
-					Shared,
-				);
-				OTHER_SWIFT_FLAGS = "$(inherited) -disable-sandbox";
-				PRODUCT_BUNDLE_IDENTIFIER = com.enderman112.course.CourseWidget;
-				PRODUCT_NAME = CourseWidget;
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				SWIFT_STRICT_CONCURRENCY = minimal;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
-		C0497C15720CBC1191CA1D65 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				CODE_SIGN_ENTITLEMENTS = Config/CourseWidget.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				FRAMEWORK_SEARCH_PATHS = (
-					"$(inherited)",
-					"$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
-				);
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = "Config/CourseWidget-Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 1.0.0;
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-framework",
-					Shared,
-				);
-				OTHER_SWIFT_FLAGS = "$(inherited) -disable-sandbox";
-				PRODUCT_BUNDLE_IDENTIFIER = com.enderman112.course.CourseWidget;
-				PRODUCT_NAME = CourseWidget;
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				SWIFT_STRICT_CONCURRENCY = minimal;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				VALIDATE_PRODUCT = YES;
-			};
-			name = Release;
-		};
-		C9B5F36ED5ED4C5CC95B688D /* Release */ = {
+		4E6DCA89446D4F9B599080C0 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -588,7 +485,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Config/CourseApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
@@ -598,7 +495,41 @@
 				INFOPLIST_FILE = "Config/CourseApp-Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.0.1;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					Shared,
+				);
+				OTHER_SWIFT_FLAGS = "$(inherited) -disable-sandbox";
+				PRODUCT_BUNDLE_IDENTIFIER = com.enderman112.course;
+				PRODUCT_NAME = CourseApp;
+				SDKROOT = iphoneos;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		7BF6A53AEC79DD3154CDEF80 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = Config/CourseApp.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
+				);
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Config/CourseApp-Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0.1;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-framework",
@@ -615,37 +546,106 @@
 			};
 			name = Release;
 		};
+		8E5D89A63C03152CA8C28F8A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = Config/CourseWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
+				);
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Config/CourseWidget-Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 1.0.1;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					Shared,
+				);
+				OTHER_SWIFT_FLAGS = "$(inherited) -disable-sandbox";
+				PRODUCT_BUNDLE_IDENTIFIER = com.enderman112.course.CourseWidget;
+				PRODUCT_NAME = CourseWidget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		DB6D8F48BD279C5589C139A6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = Config/CourseWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
+				);
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Config/CourseWidget-Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 1.0.1;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					Shared,
+				);
+				OTHER_SWIFT_FLAGS = "$(inherited) -disable-sandbox";
+				PRODUCT_BUNDLE_IDENTIFIER = com.enderman112.course.CourseWidget;
+				PRODUCT_NAME = CourseWidget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		BB2D1AD9B1323E6ABB71752B /* Build configuration list for PBXNativeTarget "CourseWidget" */ = {
+		30F16A527EE78708595BC8D8 /* Build configuration list for PBXNativeTarget "CourseApp" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				C0497C15720CBC1191CA1D65 /* Release */,
-				847AE0139F3C895980542D8D /* Debug */,
+				7BF6A53AEC79DD3154CDEF80 /* Release */,
+				4E6DCA89446D4F9B599080C0 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		C765E065B43927B5E18B3091 /* Build configuration list for PBXProject "CourseTimetable" */ = {
+		7713B989E3A183A3EF429F3C /* Build configuration list for PBXNativeTarget "CourseWidget" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				2488D894A0D2E795D53CD918 /* Debug */,
-				837EBFE9BD4A0350CFBA0B82 /* Release */,
+				DB6D8F48BD279C5589C139A6 /* Release */,
+				8E5D89A63C03152CA8C28F8A /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		F6E25E9950B3FFDBCB4A8306 /* Build configuration list for PBXNativeTarget "CourseApp" */ = {
+		E229A6F7DECCDF9ACCCECC3A /* Build configuration list for PBXProject "CourseTimetable" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				C9B5F36ED5ED4C5CC95B688D /* Release */,
-				40F7E29597BC675E51AFBB7B /* Debug */,
+				1E3873218F9B59FD46AC81DF /* Debug */,
+				3F687F5D5D17BF6DE3F0D49B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 	};
-	rootObject = 21C22E61D01F9BC68EC27DE1 /* Project object */;
+	rootObject = 17C62C200B21FB8644F33904 /* Project object */;
 }

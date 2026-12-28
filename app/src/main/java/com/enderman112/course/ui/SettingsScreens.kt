@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.UploadFile
@@ -96,6 +97,7 @@ fun SettingsScreen(
     onByo: () -> Unit,
     onHelp: () -> Unit,
     onOpenReview: () -> Unit,
+    onCheckUpdate: () -> Unit,
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val hasApiKey by viewModel.hasApiKey.collectAsStateWithLifecycle()
@@ -306,6 +308,16 @@ fun SettingsScreen(
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            SectionCard(padding = PaddingValues(0.dp)) {
+                SettingRow(
+                    icon = Icons.Rounded.Refresh,
+                    title = "检查更新",
+                    subtitle = "从 GitHub Release 检查新版本，应用内下载并安装",
+                    trailingText = "检查",
+                    onClick = onCheckUpdate,
                 )
             }
             Spacer(Modifier.height(28.dp))

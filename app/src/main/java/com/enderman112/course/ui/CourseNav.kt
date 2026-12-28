@@ -27,6 +27,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.enderman112.course.AppViewModel
+import com.enderman112.course.update.UpdateViewModel
 import com.enderman112.course.ui.theme.CourseTheme
 
 private object Routes {
@@ -62,6 +63,7 @@ private object Routes {
 fun CourseNav() {
     val navController = rememberNavController()
     val viewModel: AppViewModel = hiltViewModel()
+    val updateViewModel: UpdateViewModel = hiltViewModel()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -193,6 +195,7 @@ fun CourseNav() {
                         onByo = { navController.navigate(Routes.BYO_CONFIG) },
                         onHelp = { navController.navigate(Routes.ADAPT_HELP) },
                         onOpenReview = { navController.navigate(Routes.REVIEW) },
+                        onCheckUpdate = { updateViewModel.checkForUpdate(manual = true) },
                     )
                 }
 
@@ -291,6 +294,7 @@ fun CourseNav() {
                     .navigationBarsPadding()
                     .padding(start = 16.dp, end = 16.dp, bottom = 88.dp),
             )
+            UpdateDialogHost(updateViewModel)
         }
     }
 }

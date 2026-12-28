@@ -5,9 +5,9 @@
 [![CI](https://github.com/Enderman112/course-timetable/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/Enderman112/course-timetable/actions/workflows/android.yml)
 [![Release](https://img.shields.io/github/v/release/Enderman112/course-timetable?display_name=tag)](https://github.com/Enderman112/course-timetable/releases)
 
-一个纯净、离线优先、导入可靠的 Android + iOS 课表 App。支持周/日视图、手动增删改、拖拽调课与冲突提示、统一预览校对流程、正方教务适配、BYO API 识别、本地 JSON 备份、多套课表版本与多套作息版本（新建、复制、编辑、切换、删除），以及只读本地快照的桌面小组件。每个课表版本可保存学校名称并在首页标题展示。核心模型、周次、冲突、导入校对、解析与设置版本规则统一放在 KMP `shared` 模块，由 Android 和 iOS 共同使用。
+一个纯净、离线优先、导入可靠的 Android + iOS 课表 App。支持周/日视图、手动增删改、拖拽调课与冲突提示、统一预览校对流程、正方教务适配、BYO API 识别、本地 JSON 备份、多套课表版本与多套作息版本（新建、复制、编辑、切换、删除），以及只读本地快照的桌面小组件。每个课表版本可保存学校名称并在首页标题展示；Android 支持从 GitHub Release 应用内检查、下载并验证更新包。核心模型、周次、冲突、导入校对、解析与设置版本规则统一放在 KMP `shared` 模块，由 Android 和 iOS 共同使用。
 
-> **当前验证状态**：KMP `:shared` 的 55 项 JVM 单测、`:data` 的 12 项 Android 单测通过，Android Debug APK 构建与 `:data:lintDebug`、`:app:lintDebug`（0 errors）通过；iOS `CourseApp` + `CourseWidget` 已在 Xcode 27.3 / iOS Simulator SDK 27.3（arm64）下完成静态编译与链接（`BUILD SUCCEEDED`）。**Android 17（API 37）模拟器**已人工验收周/日视图、课程增删改、时间/拖拽冲突、三档间距与七列同屏、长教室/长备注完整显示、多课表与多作息版本、学校名称、导入预览/确认、主题、教务 WebView 门户/登录/EnUES 自动跳转、校内 HTTP 白名单与两种桌面小组件。**iOS 端**实现了 SwiftUI 课表/日视图、课程编辑、统一导入校对、文件/粘贴/BYO/教务 WebView、多课表与多作息、JSON 备份、Keychain、适配帮助、App Group 快照和“现在/下一节”+“整周课表”WidgetKit 扩展；Android 与 iOS 均已接入 Flat B 应用图标。本机 CoreSimulator 工具损坏，尚未做 iOS 运行时/真机验收，也尚未完成真实教务账号登录后的课表读取验收。[已知限制](#已知限制)列出了当前边界。
+> **当前验证状态**：KMP `:shared` 的 55 项 JVM 单测、`:data` 的 12 项 Android 单测、`:app` 的 9 项更新检查/下载/校验单测通过，Android Debug/Release APK 构建与 `:data:lintDebug`、`:app:lintDebug`（0 errors）通过；iOS `CourseApp` + `CourseWidget` 已在 Xcode 27.3 / iOS Simulator SDK 27.3（arm64）下完成静态编译与链接（`BUILD SUCCEEDED`）。**Android 17（API 37）模拟器**已人工验收周/日视图、课程增删改、时间/拖拽冲突、三档间距与七列同屏、长教室/长备注完整显示、多课表与多作息版本、学校名称、导入预览/确认、主题、教务 WebView 门户/登录/EnUES 自动跳转、校内 HTTP 白名单与两种桌面小组件；1.0.1 的应用内更新检查/下载/哈希校验已有 9 项 app 单测，完整安装交接待发布后于模拟器验收。**iOS 端**实现了 SwiftUI 课表/日视图、课程编辑、统一导入校对、文件/粘贴/BYO/教务 WebView、多课表与多作息、JSON 备份、Keychain、适配帮助、App Group 快照和“现在/下一节”+“整周课表”WidgetKit 扩展；Android 与 iOS 均已接入 Flat B 应用图标。本机 CoreSimulator 工具损坏，尚未做 iOS 运行时/真机验收，也尚未完成真实教务账号登录后的课表读取验收。[已知限制](#已知限制)列出了当前边界。
 
 ## 功能
 
@@ -18,7 +18,8 @@
 - **教务适配器**：湖州师范大学正方教务（表格页 + 列表页）。登录方式、原门户入口、教务深层入口、课表页标记、第一周起始日、登录页选择器、字段标签均在配置中，解析器不包含学校硬编码；教务直连先进入学校选择子页。
 - **适配帮助**：为未适配学校生成脱敏后的 HTML + 系统类型 + 页面说明，可选附带用户确认过的截图，由用户通过系统分享面板提交；App 不自动上传。
 - **BYO API**：兼容 OpenAI Chat Completions；默认 DeepSeek `https://api.deepseek.com` + `deepseek-flash`；可配置自定义 `baseUrl` / `apiKey` / `model`。只发送可见课表表格文本或用户选择的一张截图，失败可重试或回退手动编辑。
-- **设置**：课表版本、学期名称、第一周起始日、周起始日、主题、课表间距、作息版本、节次作息、BYO API、JSON 备份导出/导入、适配帮助。
+- **设置**：课表版本、学期名称、第一周起始日、周起始日、主题、课表间距、作息版本、节次作息、BYO API、JSON 备份导出/导入、适配帮助、检查更新。
+- **应用内更新（Android）**：App 启动时静默检查 GitHub 最新正式 Release，也可在设置 → 检查更新手动检查。发现更高版本后显示版本号、更新说明、APK 大小与 SHA-256 校验值；用户确认后在应用内下载，校验 SHA-256、APK 包名、更高 versionCode 与当前安装签名，再交给系统安装器完成覆盖安装。未授予“安装未知应用”权限时引导到系统设置并可在返回应用后继续安装。只接受 `Enderman112/course-timetable` 的正式 Release，忽略 draft / pre-release；不下载 IPA，不绕过系统安装确认。iOS 当前通过源码 / TestFlight / App Store 升级，不在应用内检查 GitHub APK。
 - **多课表版本**：每个版本独立保存名称、学校名称、学期名称、第一周起始日、每周起始日与全部课程；支持新建空白课表、复制当前课表（复制课程并立即切换，原版不变）、编辑、切换使用、删除。设置页中的学期/周设置修改**当前课表版本**；删除当前版本时自动切到相邻版本，并校验目标节次能容纳全部课程。首页、周/日视图和两种桌面小组件都跟随当前版本。
 - **多作息版本**：每套作息独立保存名称与全部节次起止时间；支持新建、复制、编辑、切换、删除。当前作息用于周/日视图、课程编辑器、导入预览的节数限制和小组件快照。编辑当前作息、新建并启用、切换或删除当前作息时，若当前课表的课程超出目标作息节数，会明确拒绝并提示先调整课程或选择更长的作息。
 - **桌面小组件**：原生 `AppWidgetProvider` + `RemoteViews`，提供两种类型：**现在/下一节**（4×2，显示当前课程、下一节课和周次）与**整周课表**（4×4，按星期起始日展示周一至周日 × 全部节次的整周网格；当前周有效课程显示在对应星期与节次，同格多课以 `/` 合并名称并延续到结束节）。两者都只读本地快照，不发起网络请求。
@@ -396,14 +397,15 @@ xcodebuild -project iosApp/CourseTimetable.xcodeproj -scheme CourseApp \
 | | `SettingsVersionsTest` | 默认版本与聚合属性、唯一命名、全角日期归一化、学校名称默认值/保存/清空/更新时保留、作息编号规范与非法时间、课表版本新建/编辑/切换/删除、作息版本新建/编辑/切换/删除与替换约束 |
 | data（12 项） | `OpenAiCompatibleByoRecognizerTest` | OkHttp MockWebServer 验证请求体（含文字与图片消息）、不泄漏 HTML/Cookie/URL、非 2xx、非 JSON、空课程、403 等失败路径 |
 | | `SettingsVersionsTest` | 多课表版本独立元数据、删除当前版本后的邻接选择、删除唯一版本被拒、作息版本编号与替换、非法节次/重复 id、`AppSettings` 多版本 JSON 编解码往返 |
+| app（9 项） | `GitHubUpdateFeedTest` | 语义版本比较、读取 GitHub latest Release 并选择新版 APK、相同/旧版/预发布/草稿忽略、SHA-256 资产回退、缺 APK 或校验值失败、HTTP 错误不暴露响应体、下载校验/进度/哈希失败清理、截断响应 |
 
-`app` 模块现在没有 JVM 单测；`ByoImportFlowTest` 已归入 `:shared`（流程只依赖 `ByoRecognizer` 端口），OkHttp 客户端测试在 `:data`。`shared` 的同一套逻辑同时编译到 iOS target；iOS 侧当前没有 XCTest 测试目标，Swift 层通过编译链接与共享 JVM 单测验证，运行时测试待 CoreSimulator 恢复后补充。
+`ByoImportFlowTest` 已归入 `:shared`（流程只依赖 `ByoRecognizer` 端口），OkHttp 客户端测试在 `:data`，GitHub Release 更新检查/下载/校验的纯 JVM 测试在 `:app`。`shared` 的同一套逻辑同时编译到 iOS target；iOS 侧当前没有 XCTest 测试目标，Swift 层通过编译链接与共享 JVM 单测验证，运行时测试待 CoreSimulator 恢复后补充。
 
 命令与本次结果：
 
 ```bash
-./gradlew :shared:jvmTest :data:testDebugUnitTest :app:assembleDebug
-# BUILD SUCCESSFUL；shared JVM 55 tests / data 12 tests，failures=0 errors=0 skipped=0
+./gradlew :shared:jvmTest :data:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug
+# BUILD SUCCESSFUL；shared JVM 55 tests / data 12 tests / app 9 tests，failures=0 errors=0 skipped=0
 ```
 
 `./gradlew :data:lintDebug :app:lintDebug` 已通过（0 errors；`app` 38 条 warning + 11 条 hint，`data` 2 条 warning，包含整周小组件小字号/文字资源与既有非阻塞提示）；报告在 `app/build/reports/lint-results-debug.html` 与 `data/build/reports/lint-results-debug.html`。未包含 Android Instrumentation/UI 自动化测试；目前有一轮 Android 17 模拟器人工验收记录（见“已知限制”），物理设备、真实教务账号登录与提示音/通知权限仍需人工验收。
@@ -412,12 +414,12 @@ xcodebuild -project iosApp/CourseTimetable.xcodeproj -scheme CourseApp \
 
 GitHub Actions 工作流位于 `.github/workflows/android.yml`（名称已改为 **CI**），在推送到 `main`、针对 `main` 的 Pull Request 以及手动触发时运行两个 job：
 
-- **android**：使用 JDK 17，安装 Android SDK 组件 `platforms;android-37.0`、`build-tools;36.0.0` 与 `platform-tools`；执行 `./gradlew --no-daemon :shared:jvmTest :data:testDebugUnitTest :data:lintDebug :app:lintDebug :app:assembleDebug`；上传 shared/data 测试报告、两模块 lint 报告与 Debug APK。
+- **android**：使用 JDK 17，安装 Android SDK 组件 `platforms;android-37.0`、`build-tools;36.0.0` 与 `platform-tools`；执行 `./gradlew --no-daemon :shared:jvmTest :data:testDebugUnitTest :app:testDebugUnitTest :data:lintDebug :app:lintDebug :app:assembleDebug`；上传 shared/data/app 测试报告、两模块 lint 报告与 Debug APK。
 - **ios**：`macos-latest` + JDK 17；构建 `:shared:linkDebugFrameworkIosSimulatorArm64`，安装 `xcodeproj` gem 并执行 `iosApp/project.rb` 生成工程，然后调用 `xcodebuild` 以 arm64 模拟器目标静态构建 `CourseApp` 与 `CourseWidget`（关闭代码签名，`SKIP_SHARED_BUILD=1` 使用预构建 framework）。该 job 不做模拟器运行与 UIKit 交互测试。
 
 当前 CI 结果见顶部徽章或仓库的 Actions 页面。
 
-发布由独立工作流 `.github/workflows/release.yml` 处理：推送形如 `vX.Y.Z` 的 tag 时，校验 Android / iOS 版本号与 tag 及发布说明一致，注入发布签名，执行单测、lint、`assembleRelease` 与 `apksigner verify`，然后创建 GitHub Release 并上传 APK 与 SHA-256。版本升级规则与签名密钥管理见 [docs/RELEASING.md](docs/RELEASING.md)；iOS 源码随同一 tag 发布，不提供未经 Apple 签名的 IPA。
+发布由独立工作流 `.github/workflows/release.yml` 处理：推送形如 `vX.Y.Z` 的 tag 时，校验 Android / iOS 版本号与 tag 及发布说明一致，注入发布签名，执行 shared/data/app 单测、lint、`assembleRelease` 与 `apksigner verify`，然后创建 GitHub Release 并上传 APK 与 SHA-256。版本升级规则与签名密钥管理见 [docs/RELEASING.md](docs/RELEASING.md)；iOS 源码随同一 tag 发布，不提供未经 Apple 签名的 IPA。除支付、系统小组件等平台专属实现外，共享功能升级时 Android 与 iOS 同时 bump 版本号。
 
 ## 使用方式
 
@@ -431,6 +433,7 @@ GitHub Actions 工作流位于 `.github/workflows/android.yml`（名称已改为
 8. 多课表版本：设置 → “课表版本”。点“新建空白课表”创建并启用一套新版本；或点“复制”预填新名称/学期/日期后可创建副本，保存后自动切换、原版不变。列表中的“使用 / 编辑 / 复制 / 删除”可切换或管理版本；删除当前版本会自动选用相邻版本，且目标作息必须能容纳目标版本的课程。设置页顶部的学期名称、第一周起始日、每周起始日修改的是当前版本。
 9. 多套作息：设置 → “作息版本”可新建、复制、编辑、切换或删除整套节次时间；也可从“编辑当前作息”右上角进入版本管理。编辑当前作息时不能把节次减少到当前课表最高节次以下；切到节数更少的作息、或删除当前作息而没有足够节数的替代品时会被拒绝并说明原因。课程按节次编号存储，作息版本只改变每节对应的钟表时间。
 10. 添加小组件：长按桌面 → 小组件 → 找到“课表”，可选“现在/下一节”（4×2）或“整周课表”（4×4），拖到桌面。先打开一次 App 或完成一次导入，让本地快照生成。
+11. 应用内更新（仅 Android）：打开 App 时自动检查 GitHub 最新正式版；也可在设置 → 检查更新手动检查。确认更新后等待下载与 SHA-256 校验；若提示安装权限，按引导开启“允许安装未知应用”，返回 App 后继续交给系统安装器覆盖安装。应用内更新不会清除课表数据。
 
 ## 已知限制
 
@@ -447,6 +450,7 @@ GitHub Actions 工作流位于 `.github/workflows/android.yml`（名称已改为
 - **导入草稿只在内存**：App 进程被系统回收后，未确认的校对草稿会丢失，需要重新导入；已确认的课程不受影响。
 - **主题与界面**：使用单一 Material 3 配色体系，未提供多套皮肤或字体大小设置。
 - **iOS 尚未运行时验收**：本机 CoreSimulator/`simctl` 损坏（系统私有框架中缺少 `simctl`），没有可用 simulator device/runtime，因此 iOS 交付只完成 Kotlin/Native framework 构建、`xcodebuild` 对 `CourseApp` + `CourseWidget`（arm64 模拟器）的静态编译与链接，未安装到模拟器、未点按界面、未跑 XCUITest/真机；Swift 数据直接以 App Group JSON 文件保存（未用 SwiftData，原因是避免主 App/扩展双容器同步复杂度），与 Android 的 Room/DataStore 不共享数据文件。iOS 当前不包含考试/倒计时/本地通知，按用户确认暂缓；适配器只有湖州师范大学，BYO 真实联网与照片识别未验收。`iosApp/CourseTimetable.xcodeproj` 由 `iosApp/project.rb` 生成，修改工程配置后需重新生成并提交。先看 [iosApp/README.md](iosApp/README.md) 的构建步骤与限制。
+- **应用内更新范围（Android）**：只检查 GitHub Release API 并只安装 `Enderman112/course-timetable` 正式 Release 中带 SHA-256 校验值的 APK；忽略 draft 与 pre-release。更新依赖系统安装器，用户会看到系统确认页面；需要允许当前 App 安装未知应用。GitHub API 未认证调用受 IP 限额影响，失败不会打断 App 启动或影响手动使用；只覆盖 Debug / Release 中 versionCode 更高的版本。iOS 不提供应用内下载安装，需通过 Xcode / TestFlight / App Store 更新。下载与校验逻辑已有 9 项 app 单测；完整安装流程依赖 Android 系统 UI，仍需在 Android 模拟器/真机上验收。
 
 ## 下一步建议
 
