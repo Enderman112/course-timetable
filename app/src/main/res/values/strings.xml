@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">课表</string>
+    <string name="widget_name">课表</string>
+    <string name="widget_description">离线显示当前与下一节课</string>
+</resources>

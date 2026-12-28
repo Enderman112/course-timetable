@@ -1,0 +1,673 @@
+package com.enderman112.course
+
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.enderman112.course.core.data.CourseBackupCodec
+import com.enderman112.course.core.domain.ConflictDetector
+import com.enderman112.course.core.domain.ScheduleConflict
+import com.enderman112.course.core.imports.CourseLineParser
+import com.enderman112.course.core.imports.DraftCourse
+import com.enderman112.course.core.imports.ImportCommitResult
+import com.enderman112.course.core.imports.ImportCoordinator
+import com.enderman112.course.core.imports.ImportDraft
+import com.enderman112.course.core.imports.ImportSession
+import com.enderman112.course.core.imports.ImportSource
+import com.enderman112.course.core.imports.ImportTextFormat
+import com.enderman112.course.core.model.Course
+import com.enderman112.course.core.model.PeriodTime
+import com.enderman112.course.core.model.weekdayLabel
+import com.enderman112.course.core.zf.ZfAdapterConfig
+import com.enderman112.course.core.zf.ZfTimetableParser
+import com.enderman112.course.core.zf.AdaptationReportBuilder
+import com.enderman112.course.core.zf.VisibleTableTextExtractor
+import com.enderman112.course.data.AdapterConfigSource
+import com.enderman112.course.data.ApiKeyStore
+import com.enderman112.course.data.ApiPreset
+import com.enderman112.course.data.AppSettings
+import com.enderman112.course.data.ByoDefaults
+import com.enderman112.course.data.CourseRepository
+import com.enderman112.course.data.SettingsRepository
+import com.enderman112.course.data.ThemeMode
+import com.enderman112.course.importing.ByoApiConfig
+import com.enderman112.course.importing.ByoImportFlow
+import com.enderman112.course.importing.ByoOutcome
+import com.enderman112.course.importing.ImagePreparer
+import com.enderman112.course.importing.ImportFileReader
+import com.enderman112.course.importing.OpenAiCompatibleByoRecognizer
+import com.enderman112.course.widget.WidgetSnapshotSyncer
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import javax.inject.Inject
+
+data class PendingMove(
+    val target: Course,
+    val conflicts: List<ScheduleConflict>,
+)
+
+data class ByoFailure(
+    val message: String,
+    val canRetry: Boolean = true,
+)
+
+@HiltViewModel
+class AppViewModel @Inject constructor(
+    private val courseRepository: CourseRepository,
+    private val settingsRepository: SettingsRepository,
+    private val apiKeyStore: ApiKeyStore,
+    private val importFileReader: ImportFileReader,
+    private val imagePreparer: ImagePreparer,
+    private val widgetSyncer: WidgetSnapshotSyncer,
+    private val byoRecognizer: OpenAiCompatibleByoRecognizer,
+    private val adapterConfigSource: AdapterConfigSource,
+) : ViewModel() {
+    private val coordinator = ImportCoordinator(courseRepository)
+    private val byoFlow = ByoImportFlow(byoRecognizer)
+
+    val adapterConfig: ZfAdapterConfig? by lazy { adapterConfigSource.config }
+
+    val courses: StateFlow<List<Course>> = courseRepository.courses
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val settings: StateFlow<AppSettings> = settingsRepository.settings
+        .stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+
+    private val _hasApiKey = MutableStateFlow(false)
+    val hasApiKey: StateFlow<Boolean> = _hasApiKey.asStateFlow()
+
+    private val _importSession = MutableStateFlow<ImportSession?>(null)
+    val importSession: StateFlow<ImportSession?> = _importSession.asStateFlow()
+
+    private val _importBusy = MutableStateFlow(false)
+    val importBusy: StateFlow<Boolean> = _importBusy.asStateFlow()
+
+    private val _pendingMove = MutableStateFlow<PendingMove?>(null)
+    val pendingMove: StateFlow<PendingMove?> = _pendingMove.asStateFlow()
+
+    private val _byoBusy = MutableStateFlow(false)
+    val byoBusy: StateFlow<Boolean> = _byoBusy.asStateFlow()
+
+    private val _byoError = MutableStateFlow<ByoFailure?>(null)
+    val byoError: StateFlow<ByoFailure?> = _byoError.asStateFlow()
+
+    private val _message = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = _message.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            _hasApiKey.value = withContext(Dispatchers.IO) {
+                runCatching { !apiKeyStore.load().isNullOrBlank() }.getOrDefault(false)
+            }
+        }
+    }
+
+    fun consumeMessage() {
+        _message.value = null
+    }
+
+    // ---------- Course editing ----------
+
+    fun findConflicts(candidate: Course, excludeDraftId: String? = null): List<ScheduleConflict> {
+        val existing = courses.value
+        // Only the review screen (excludeDraftId != null) should see other import drafts.
+        // Manual course editing must compare against the real, persisted timetable only.
+        val otherDrafts = if (excludeDraftId == null) {
+            emptyList()
+        } else {
+            importSession.value?.draft?.courses
+                ?.filter { it.draftId != excludeDraftId }
+                ?.map { it.course }
+                .orEmpty()
+        }
+        return ConflictDetector.detect(candidate, existing + otherDrafts)
+    }
+
+    fun saveManualCourse(course: Course, onSaved: () -> Unit) {
+        viewModelScope.launch {
+            runCatching {
+                if (course.id == 0L) courseRepository.add(course) else courseRepository.update(course)
+                refreshWidgetQuietly()
+            }.onSuccess {
+                _message.value = "已保存"
+                onSaved()
+            }.onFailure {
+                _message.value = "保存失败，请重试"
+            }
+        }
+    }
+
+    fun deleteCourse(courseId: Long, onDeleted: () -> Unit) {
+        viewModelScope.launch {
+            runCatching {
+                courseRepository.delete(courseId)
+                refreshWidgetQuietly()
+            }.onSuccess {
+                _message.value = "已删除"
+                onDeleted()
+            }.onFailure {
+                _message.value = "删除失败，请重试"
+            }
+        }
+    }
+
+    fun requestMove(course: Course, targetDay: Int, targetStart: Int) {
+        val duration = course.endPeriod - course.startPeriod
+        val periodCount = settings.value.periods.size
+        val start = targetStart.coerceIn(1, (periodCount - duration).coerceAtLeast(1))
+        val target = course.copy(
+            dayOfWeek = targetDay.coerceIn(1, 7),
+            startPeriod = start,
+            endPeriod = start + duration,
+        )
+        val conflicts = ConflictDetector.detect(target, courses.value)
+        if (conflicts.isEmpty()) {
+            viewModelScope.launch {
+                runCatching {
+                    courseRepository.update(target)
+                    refreshWidgetQuietly()
+                }.onFailure { _message.value = "移动失败，请重试" }
+            }
+        } else {
+            _pendingMove.value = PendingMove(target, conflicts)
+        }
+    }
+
+    fun confirmPendingMove() {
+        val pending = _pendingMove.value ?: return
+        _pendingMove.value = null
+        viewModelScope.launch {
+            runCatching {
+                courseRepository.update(pending.target)
+                refreshWidgetQuietly()
+            }.onFailure { _message.value = "移动失败，请重试" }
+        }
+    }
+
+    fun dismissPendingMove() {
+        _pendingMove.value = null
+    }
+
+    fun conflictLabel(conflict: ScheduleConflict): String =
+        "《${conflict.otherCourseName.ifBlank { "未命名课程" }}》 " +
+            "${weekdayLabel(conflict.dayOfWeek)} 第${conflict.overlapStartPeriod}-${conflict.overlapEndPeriod}节，" +
+            "第${ImportTextFormat.formatWeekList(conflict.overlapWeeks)}周"
+
+    // ---------- Import: every source funnels into ImportCoordinator.prepare -> review -> commit ----------
+
+    fun importZhengHtml(html: String, onReady: () -> Unit) {
+        viewModelScope.launch {
+            val config = adapterConfig
+            if (config == null) {
+                _message.value = "教务适配配置加载失败"
+                return@launch
+            }
+            val draft = withContext(Dispatchers.Default) {
+                ZfTimetableParser.parse(html, config).copy(
+                    source = ImportSource.DIRECT_ZHENG,
+                    sourceLabel = "教务直连 · ${config.systemLabel}",
+                )
+            }
+            if (presentDraft(draft)) onReady()
+        }
+    }
+
+    fun importPastedText(raw: String, onReady: () -> Unit) {
+        if (raw.isBlank()) {
+            _message.value = "请先粘贴课表文本"
+            return
+        }
+        viewModelScope.launch {
+            val draft = withContext(Dispatchers.Default) {
+                val looksLikeHtml = Regex("""(?i)<(table|html|div|tr|td)\b""").containsMatchIn(raw)
+                if (looksLikeHtml) {
+                    val config = adapterConfig
+                    if (config == null) {
+                        null
+                    } else {
+                        ZfTimetableParser.parse(raw, config).copy(
+                            source = ImportSource.PASTE_TEXT,
+                            sourceLabel = "粘贴文本 · ${config.systemLabel}",
+                        )
+                    }
+                } else {
+                    CourseLineParser.parse(raw, ImportSource.PASTE_TEXT).copy(sourceLabel = "粘贴文本")
+                }
+            }
+            if (draft == null) {
+                _message.value = "教务适配配置加载失败"
+            } else if (presentDraft(draft)) {
+                onReady()
+            }
+        }
+    }
+
+    fun importFromFile(uri: Uri, onReady: () -> Unit) {
+        viewModelScope.launch {
+            _importBusy.value = true
+            try {
+                val file = withContext(Dispatchers.IO) { importFileReader.readText(uri) }
+                    .getOrElse {
+                        _message.value = it.message ?: "文件读取失败"
+                        return@launch
+                    }
+                val draft = withContext(Dispatchers.Default) { draftFromFile(file.name, file.text) }
+                if (presentDraft(draft)) onReady()
+            } catch (e: IllegalArgumentException) {
+                _message.value = e.message ?: "文件内容无法解析"
+            } catch (_: Exception) {
+                _message.value = "文件导入失败，请检查文件后重试"
+            } finally {
+                _importBusy.value = false
+            }
+        }
+    }
+
+    private fun draftFromFile(name: String, text: String): ImportDraft {
+        val lower = name.lowercase()
+        val trimmed = text.trimStart()
+        return when {
+            lower.endsWith(".json") || lower.endsWith(".course.json") || trimmed.startsWith("{") -> {
+                val courses = runCatching { CourseBackupCodec.decode(trimmed) }.getOrElse {
+                    throw IllegalArgumentException("JSON 备份文件无法解析，请确认由本 App 导出")
+                }
+                ImportDraft(
+                    source = ImportSource.JSON_BACKUP,
+                    sourceLabel = "JSON 备份 · $name",
+                    courses = courses.mapIndexed { index, course ->
+                        DraftCourse("json-${index + 1}", course.copy(id = 0))
+                    },
+                )
+            }
+            lower.endsWith(".html") || lower.endsWith(".htm") || Regex("""(?i)<(table|html|tr|td)\b""").containsMatchIn(text) -> {
+                val config = adapterConfig ?: throw IllegalArgumentException("教务适配配置加载失败")
+                ZfTimetableParser.parse(text, config).copy(
+                    source = ImportSource.FILE_HTML,
+                    sourceLabel = "文件导入 · ${config.systemLabel} · $name",
+                )
+            }
+            else -> CourseLineParser.parse(text, ImportSource.PASTE_TEXT).copy(
+                sourceLabel = "文本文件 · $name",
+            )
+        }
+    }
+
+    fun importBackupJson(text: String, onReady: () -> Unit) {
+        viewModelScope.launch {
+            try {
+                val draft = withContext(Dispatchers.Default) { draftFromFile("备份.json", text) }
+                if (presentDraft(draft)) onReady()
+            } catch (e: IllegalArgumentException) {
+                _message.value = e.message ?: "JSON 备份文件无法解析"
+            }
+        }
+    }
+
+    private suspend fun presentDraft(draft: ImportDraft): Boolean = try {
+        val periodCount = settingsRepository.current().periods.size
+        val session = withContext(Dispatchers.Default) { coordinator.prepare(draft, periodCount) }
+        _importSession.value = session
+        true
+    } catch (_: Exception) {
+        _message.value = "生成校对预览失败，请重试"
+        false
+    }
+
+    fun replaceImportDraft(draft: ImportDraft) {
+        val session = _importSession.value ?: return
+        _importSession.value = coordinator.revise(session, draft)
+    }
+
+    fun updateImportCourse(draftId: String, course: Course) {
+        val session = _importSession.value ?: return
+        val draft = session.draft.copy(
+            courses = session.draft.courses.map { entry ->
+                if (entry.draftId == draftId) entry.copy(course = course) else entry
+            },
+        )
+        _importSession.value = coordinator.revise(session, draft)
+    }
+
+    fun removeImportCourse(draftId: String) {
+        val session = _importSession.value ?: return
+        val draft = session.draft.copy(
+            courses = session.draft.courses.filterNot { it.draftId == draftId },
+            issues = session.draft.issues.filterNot { it.draftId == draftId },
+        )
+        _importSession.value = coordinator.revise(session, draft)
+    }
+
+    fun removeImportIssue(index: Int) {
+        val session = _importSession.value ?: return
+        val issues = session.draft.issues.toMutableList()
+        if (index !in issues.indices) return
+        issues.removeAt(index)
+        _importSession.value = coordinator.revise(session, session.draft.copy(issues = issues))
+    }
+
+    fun confirmImport(
+        selectedDraftIds: Set<String>? = null,
+        replaceExisting: Boolean,
+        onDone: (ImportCommitResult) -> Unit,
+    ) {
+        val session = _importSession.value ?: return
+        if (_importBusy.value) return
+        viewModelScope.launch {
+            _importBusy.value = true
+            try {
+                val periodCount = settingsRepository.current().periods.size
+                val result = withContext(Dispatchers.Default) {
+                    coordinator.commit(
+                        session = session.copy(periodCount = periodCount),
+                        selectedDraftIds = selectedDraftIds,
+                        replaceExisting = replaceExisting,
+                    )
+                }
+                refreshWidgetQuietly()
+                _importSession.value = null
+                val skipped = if (result.skippedCount > 0) "，跳过 ${result.skippedCount} 项无效/未选课程" else ""
+                _message.value = "已导入 ${result.savedCount} 门课程$skipped"
+                _importBusy.value = false
+                onDone(result)
+            } catch (e: IllegalArgumentException) {
+                _message.value = e.message ?: "没有可导入的有效课程"
+            } catch (_: Exception) {
+                _message.value = "导入保存失败，课程未写入，请重试"
+            } finally {
+                _importBusy.value = false
+            }
+        }
+    }
+
+    fun discardImport() {
+        _importSession.value = null
+        _byoError.value = null
+    }
+
+    // ---------- BYO API ----------
+
+    fun recognizeByoText(text: String, onReady: () -> Unit) {
+        viewModelScope.launch {
+            _byoBusy.value = true
+            _byoError.value = null
+            try {
+                val config = readByoConfig()
+                when (val outcome = byoFlow.recognizeText(text, config)) {
+                    is ByoOutcome.Ready -> {
+                        if (presentDraft(outcome.draft)) onReady() else _byoError.value = ByoFailure("生成校对预览失败，请重试")
+                    }
+                    is ByoOutcome.NeedsManualFallback -> _byoError.value = ByoFailure(outcome.message, outcome.canRetry)
+                }
+            } finally {
+                _byoBusy.value = false
+            }
+        }
+    }
+
+    /**
+     * Extracts only the timetable table's visible text on device, then sends that text
+     * (never the raw HTML, page URL or any cookie) through the BYO recognizer.
+     */
+    fun recognizeByoFromHtml(
+        html: String,
+        onReady: () -> Unit,
+        onNeedsFallback: () -> Unit,
+    ) {
+        viewModelScope.launch {
+            _byoBusy.value = true
+            _byoError.value = null
+            try {
+                val text = withContext(Dispatchers.Default) {
+                    adapterConfig?.let { VisibleTableTextExtractor.extract(html, it) }.orEmpty()
+                }
+                if (text.isBlank()) {
+                    _byoError.value = ByoFailure(
+                        "当前页没有读取到课表表格。请进入个人课表页并确认表格已经显示，再重试；也可以改为手动编辑。",
+                        canRetry = false,
+                    )
+                    onNeedsFallback()
+                    return@launch
+                }
+                when (val outcome = byoFlow.recognizeText(text, readByoConfig())) {
+                    is ByoOutcome.Ready -> {
+                        if (presentDraft(outcome.draft)) {
+                            onReady()
+                        } else {
+                            _byoError.value = ByoFailure("生成校对预览失败，请重试")
+                            onNeedsFallback()
+                        }
+                    }
+                    is ByoOutcome.NeedsManualFallback -> {
+                        _byoError.value = ByoFailure(outcome.message, outcome.canRetry)
+                        onNeedsFallback()
+                    }
+                }
+            } finally {
+                _byoBusy.value = false
+            }
+        }
+    }
+
+    fun recognizeByoImage(uri: Uri, onReady: () -> Unit) {
+        viewModelScope.launch {
+            _byoBusy.value = true
+            _byoError.value = null
+            try {
+                val bytes = withContext(Dispatchers.IO) { imagePreparer.prepare(uri) }.getOrElse {
+                    _byoError.value = ByoFailure(it.message ?: "无法读取所选截图，请重试")
+                    return@launch
+                }
+                val config = readByoConfig()
+                when (val outcome = byoFlow.recognizeImage(bytes, config)) {
+                    is ByoOutcome.Ready -> {
+                        if (presentDraft(outcome.draft)) onReady() else _byoError.value = ByoFailure("生成校对预览失败，请重试")
+                    }
+                    is ByoOutcome.NeedsManualFallback -> _byoError.value = ByoFailure(outcome.message, outcome.canRetry)
+                }
+            } finally {
+                _byoBusy.value = false
+            }
+        }
+    }
+
+    fun clearByoError() {
+        _byoError.value = null
+    }
+
+    private suspend fun readByoConfig(): ByoApiConfig {
+        val current = settingsRepository.current()
+        val key = withContext(Dispatchers.IO) { apiKeyStore.load() }.orEmpty()
+        return ByoApiConfig(baseUrl = current.apiBaseUrl, apiKey = key, model = current.apiModel)
+    }
+
+    // ---------- Settings ----------
+
+    fun updateSemester(name: String) {
+        if (name.isBlank()) {
+            _message.value = "学期名称不能为空"
+            return
+        }
+        viewModelScope.launch {
+            runCatching { settingsRepository.updateSemester(name) }
+                .onSuccess { _message.value = "学期名称已保存" }
+                .onFailure { _message.value = "保存失败，请重试" }
+        }
+    }
+
+    fun updateFirstWeekStart(raw: String) {
+        val date = try {
+            LocalDate.parse(raw.trim())
+        } catch (_: DateTimeParseException) {
+            _message.value = "第一周起始日格式应为 yyyy-MM-dd"
+            return
+        }
+        viewModelScope.launch {
+            runCatching { settingsRepository.updateFirstWeekStart(date) }
+                .onSuccess { _message.value = "第一周起始日已保存" }
+                .onFailure { _message.value = "保存失败，请重试" }
+        }
+    }
+
+    fun updateWeekStart(isoDay: Int) {
+        viewModelScope.launch {
+            runCatching { settingsRepository.updateWeekStart(isoDay) }
+                .onFailure { _message.value = "保存失败，请重试" }
+        }
+    }
+
+    fun updateTheme(mode: ThemeMode) {
+        viewModelScope.launch {
+            runCatching { settingsRepository.updateTheme(mode) }
+                .onFailure { _message.value = "保存失败，请重试" }
+        }
+    }
+
+    fun savePeriods(periods: List<PeriodTime>, onSaved: () -> Unit) {
+        if (periods.isEmpty() || periods.any { !it.valid() }) {
+            _message.value = "每节开始时间必须早于结束时间"
+            return
+        }
+        viewModelScope.launch {
+            runCatching {
+                settingsRepository.updatePeriods(periods)
+                refreshWidgetQuietly()
+            }.onSuccess {
+                _message.value = "节次作息已保存"
+                onSaved()
+            }.onFailure {
+                _message.value = "保存失败，请检查输入"
+            }
+        }
+    }
+
+    fun saveApiConfig(
+        preset: ApiPreset,
+        baseUrlInput: String,
+        modelInput: String,
+        newKey: String?,
+        onFinished: (String?) -> Unit,
+    ) {
+        val baseUrl = if (preset == ApiPreset.DEEPSEEK) ByoDefaults.DEEPSEEK_BASE_URL else baseUrlInput.trim().trimEnd('/')
+        val model = if (preset == ApiPreset.DEEPSEEK) ByoDefaults.DEEPSEEK_MODEL else modelInput.trim()
+        val error = when {
+            !baseUrl.startsWith("https://", ignoreCase = true) -> "Base URL 必须以 https:// 开头"
+            baseUrl.toHttpUrlOrNull() == null -> "Base URL 格式无效"
+            model.isBlank() -> "模型名称不能为空"
+            else -> null
+        }
+        if (error != null) {
+            _message.value = error
+            onFinished(error)
+            return
+        }
+        viewModelScope.launch {
+            try {
+                val key = newKey?.trim().orEmpty()
+                val configError = withContext(Dispatchers.IO) {
+                    val current = settingsRepository.current()
+                    val existingKey = apiKeyStore.load()
+                    val endpointChanged = current.apiBaseUrl.trimEnd('/') != baseUrl
+                    when {
+                        key.isEmpty() && !existingKey.isNullOrBlank() && endpointChanged ->
+                            "更换识别服务地址时请重新输入 API Key，避免把旧 Key 发送到新地址"
+                        else -> {
+                            if (key.isNotEmpty()) apiKeyStore.save(key)
+                            settingsRepository.updateApiConfig(preset, baseUrl, model)
+                            null
+                        }
+                    }
+                }
+                _hasApiKey.value = withContext(Dispatchers.IO) {
+                    runCatching { !apiKeyStore.load().isNullOrBlank() }.getOrDefault(false)
+                }
+                if (configError != null) {
+                    _message.value = configError
+                    onFinished(configError)
+                    return@launch
+                }
+                _message.value = if (_hasApiKey.value) "API 配置已保存" else "API 配置已保存，尚未填写 Key"
+                onFinished(null)
+            } catch (_: Exception) {
+                val message = "API 配置保存失败，请重试"
+                _message.value = message
+                onFinished(message)
+            }
+        }
+    }
+
+    fun exportBackup(uri: Uri, onFinished: (String?) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val text = withContext(Dispatchers.IO) {
+                    val all = courseRepository.allCourses()
+                    CourseBackupCodec.encode(all, System.currentTimeMillis()) to all.size
+                }
+                withContext(Dispatchers.IO) { importFileReader.writeText(uri, text.first) }
+                    .onSuccess {
+                        _message.value = "已导出 ${text.second} 门课程"
+                        onFinished(null)
+                    }
+                    .onFailure {
+                        val error = "导出失败，请重试"
+                        _message.value = error
+                        onFinished(error)
+                    }
+            } catch (_: Exception) {
+                val error = "导出失败，请重试"
+                _message.value = error
+                onFinished(error)
+            }
+        }
+    }
+
+    // ---------- Adapter help: sanitized, user-submitted feedback only ----------
+
+    fun readAdapterHelpHtml(uri: Uri, onLoaded: (html: String?, error: String?) -> Unit) {
+        viewModelScope.launch {
+            val file = withContext(Dispatchers.IO) { importFileReader.readText(uri) }
+            file.fold(
+                onSuccess = { onLoaded(it.text, null) },
+                onFailure = { onLoaded(null, it.message ?: "文件读取失败") },
+            )
+        }
+    }
+
+    fun buildAdapterHelpReport(
+        systemType: String,
+        description: String,
+        html: String?,
+        screenshotIncluded: Boolean,
+        onReady: (String) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val nowText = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+            val report = withContext(Dispatchers.Default) {
+                AdaptationReportBuilder.build(
+                    systemType = systemType,
+                    description = description,
+                    html = html,
+                    screenshotIncluded = screenshotIncluded,
+                    appVersion = BuildConfig.VERSION_NAME,
+                    nowText = nowText,
+                )
+            }
+            onReady(report)
+        }
+    }
+
+    private suspend fun refreshWidgetQuietly() {
+        runCatching { widgetSyncer.syncNow() }
+    }
+
+}

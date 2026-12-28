@@ -1,0 +1,15 @@
+.tmp/
+.private/
+.tools/
+*.jks
+*.keystore
+local.properties
+.gradle/
+.kotlin/
+build/
+**/build/
+artifacts/
+.idea/
+*.iml
+captures/
+.DS_Store

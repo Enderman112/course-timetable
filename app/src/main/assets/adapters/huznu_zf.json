@@ -1,0 +1,26 @@
+{
+  "id": "huznu-zf",
+  "schoolName": "湖州师范大学",
+  "systemLabel": "正方教务（新版）",
+  "loginMode": "WEBVIEW_MANUAL",
+  "entryUrl": "https://webvpn.huznu.edu.cn/",
+  "timetablePath": "/jwglxt/kbcx/xskbcx_cxXskbcxIndex.html",
+  "firstWeekStartDate": "2026-09-07",
+  "timeoutSeconds": 25,
+  "selectors": {
+    "table": "#kbgrid_table_0, #kblist_table",
+    "gridTable": "#kbgrid_table_0",
+    "listTable": "#kblist_table",
+    "courseBlock": ".timetable_con",
+    "courseTitle": ".title"
+  },
+  "fieldLabels": {
+    "weeks": "节/周",
+    "listWeeks": "周数",
+    "room": "上课地点",
+    "teacher": "教师",
+    "note": "选课备注",
+    "rescheduledPrefix": "【调】",
+    "makeupPrefix": "【补】"
+  }
+}
