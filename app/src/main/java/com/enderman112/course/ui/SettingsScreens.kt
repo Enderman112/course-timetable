@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Schedule
@@ -78,6 +79,8 @@ import com.enderman112.course.core.byo.ByoDefaults
 import com.enderman112.course.core.settings.ApiPreset
 import com.enderman112.course.core.settings.ThemeMode
 import com.enderman112.course.core.settings.TimetableSpacing
+import com.enderman112.course.core.settings.normalizeDateInput
+import com.enderman112.course.core.settings.parseTimetableDate
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
@@ -88,6 +91,8 @@ fun SettingsScreen(
     viewModel: AppViewModel,
     onBack: () -> Unit,
     onPeriods: () -> Unit,
+    onPeriodSchedules: () -> Unit,
+    onTimetables: () -> Unit,
     onByo: () -> Unit,
     onHelp: () -> Unit,
     onOpenReview: () -> Unit,
@@ -131,6 +136,14 @@ fun SettingsScreen(
             }
             ScreenSectionTitle("学期与周")
             SectionCard(padding = PaddingValues(0.dp)) {
+                SettingRow(
+                    icon = Icons.Rounded.Layers,
+                    title = "课表版本",
+                    subtitle = "当前《${settings.activeTimetable.name}》 · 每版独立保存学期、周次和课程",
+                    trailingText = "${settings.timetableVersions.size} 版",
+                    onClick = onTimetables,
+                )
+                HairlineDivider()
                 SettingRow(
                     icon = Icons.Rounded.CalendarMonth,
                     title = "学期名称",
@@ -206,8 +219,16 @@ fun SettingsScreen(
             ScreenSectionTitle("时间与节次")
             SectionCard(padding = PaddingValues(0.dp)) {
                 SettingRow(
+                    icon = Icons.Rounded.Layers,
+                    title = "作息版本",
+                    subtitle = "当前《${settings.activePeriodSchedule.name}》 · 多套节次时间可切换",
+                    trailingText = "${settings.periodSchedules.size} 套",
+                    onClick = onPeriodSchedules,
+                )
+                HairlineDivider()
+                SettingRow(
                     icon = Icons.Rounded.Schedule,
-                    title = "节次作息时间",
+                    title = "编辑当前作息",
                     subtitle = periodsSummary(settings.periods),
                     trailingText = "${settings.periods.size} 节",
                     onClick = onPeriods,
@@ -312,16 +333,12 @@ fun SettingsScreen(
             helper = "这一天所在的周会被记为第 1 周；周起始日可在上一项调整。",
             validate = {
                 if (it.isBlank()) return@TextEditDialog "日期不能为空"
-                try {
-                    LocalDate.parse(it.trim())
-                    null
-                } catch (_: DateTimeParseException) {
-                    "日期格式应为 yyyy-MM-dd，例如 2026-09-07"
-                }
+                if (parseTimetableDate(it) != null) null
+                else "日期格式应为 yyyy-MM-dd，例如 2026-09-07"
             },
             onDismiss = { showFirstWeekDialog = false },
             onConfirm = {
-                viewModel.updateFirstWeekStart(it)
+                viewModel.updateFirstWeekStart(normalizeDateInput(it))
                 showFirstWeekDialog = false
             },
         )
@@ -419,7 +436,7 @@ private fun periodsSummary(periods: List<PeriodTime>): String {
     return "共 ${periods.size} 节 · ${formatMinuteOfDay(first.startMinute)}–${formatMinuteOfDay(last.endMinute)}"
 }
 
-private fun formatMinuteOfDay(minute: Int): String =
+internal fun formatMinuteOfDay(minute: Int): String =
     "%02d:%02d".format(Locale.US, minute / 60, minute % 60)
 
 // ---------- Period settings ----------
@@ -428,7 +445,7 @@ private enum class TimeField { START, END }
 private data class PeriodEdit(val index: Int, val field: TimeField)
 
 @Composable
-fun PeriodSettingsScreen(viewModel: AppViewModel, onBack: () -> Unit) {
+fun PeriodSettingsScreen(viewModel: AppViewModel, onBack: () -> Unit, onSchedules: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val courses by viewModel.courses.collectAsStateWithLifecycle()
     var draft by remember(settings.periods) { mutableStateOf(settings.periods) }
@@ -441,7 +458,15 @@ fun PeriodSettingsScreen(viewModel: AppViewModel, onBack: () -> Unit) {
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { PageTopBar("节次作息", onBack = onBack) },
+        topBar = {
+            PageTopBar(
+                title = "节次作息",
+                onBack = onBack,
+                actions = {
+                    TextButton(onClick = onSchedules) { Text("版本管理") }
+                },
+            )
+        },
         bottomBar = {
             Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 10.dp, tonalElevation = 2.dp) {
                 Column(
@@ -464,7 +489,7 @@ fun PeriodSettingsScreen(viewModel: AppViewModel, onBack: () -> Unit) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),
-                    ) { Text("保存作息") }
+                    ) { Text("保存当前作息") }
                 }
             }
         },
@@ -477,7 +502,7 @@ fun PeriodSettingsScreen(viewModel: AppViewModel, onBack: () -> Unit) {
                 .padding(horizontal = 18.dp),
         ) {
             InfoBanner(
-                text = "这里的时间用于周/日视图、课时计算和桌面小组件。修改后请重新检查已有课程是否仍落在对应节次内。",
+                text = "当前作息《${settings.activePeriodSchedule.name}》。这里的时间用于周/日视图、课时计算和桌面小组件；如需多套时间，可点右上角“版本管理”新建、复制或切换。",
                 modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
             )
             draft.forEachIndexed { index, period ->
@@ -586,7 +611,7 @@ fun PeriodSettingsScreen(viewModel: AppViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun TimeButton(
+internal fun TimeButton(
     label: String,
     minute: Int,
     isError: Boolean,
@@ -619,7 +644,7 @@ private fun TimeButton(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TimeEditDialog(
+internal fun TimeEditDialog(
     title: String,
     initialMinute: Int,
     onDismiss: () -> Unit,

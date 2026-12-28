@@ -1,13 +1,16 @@
 package com.enderman112.course.data.db
 
 import androidx.room.Entity
+import androidx.room.ColumnInfo
 import androidx.room.PrimaryKey
 import com.enderman112.course.core.model.Course
 import com.enderman112.course.core.model.ScheduleType
+import com.enderman112.course.core.settings.DefaultTimetableId
 
 @Entity(tableName = "courses")
 data class CourseEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(defaultValue = "1") val timetableId: Long = DefaultTimetableId,
     val name: String,
     val teacher: String,
     val room: String,

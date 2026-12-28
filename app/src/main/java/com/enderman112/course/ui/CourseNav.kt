@@ -14,6 +14,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,11 +39,19 @@ private object Routes {
     const val REVIEW = "review"
     const val SETTINGS = "settings"
     const val PERIODS = "periods"
+    const val PERIOD_SCHEDULES = "period_schedules"
+    const val PERIOD_SCHEDULE_EDITOR = "period_schedule_editor/{scheduleId}/{copyFromId}"
+    const val TIMETABLES = "timetables"
+    const val TIMETABLE_EDITOR = "timetable_editor/{timetableId}/{copyFromId}"
     const val BYO_CONFIG = "byo_config"
     const val ADAPT_HELP = "adapt_help"
     const val COURSE_EDIT = "course_edit/{courseId}"
     fun courseEdit(courseId: Long) = "course_edit/$courseId"
     fun importDirect(adapterId: String) = "import/direct/${Uri.encode(adapterId)}"
+    fun periodScheduleEditor(scheduleId: Long?, copyFromId: Long?) =
+        "period_schedule_editor/${scheduleId ?: -1L}/${copyFromId ?: -1L}"
+    fun timetableEditor(timetableId: Long?, copyFromId: Long?) =
+        "timetable_editor/${timetableId ?: -1L}/${copyFromId ?: -1L}"
 }
 
 /**
@@ -100,13 +109,15 @@ fun CourseNav() {
                 modifier = Modifier.fillMaxSize(),
             ) {
                 composable(Routes.HOME) {
-                    HomeScreen(
-                        viewModel = viewModel,
-                        onImport = { navController.navigate(Routes.IMPORT) },
-                        onAdd = { navController.navigate(Routes.courseEdit(-1L)) },
-                        onEdit = { course -> navController.navigate(Routes.courseEdit(course.id)) },
-                        onSettings = { navController.navigate(Routes.SETTINGS) },
-                    )
+                    key(settings.activeTimetableId) {
+                        HomeScreen(
+                            viewModel = viewModel,
+                            onImport = { navController.navigate(Routes.IMPORT) },
+                            onAdd = { navController.navigate(Routes.courseEdit(-1L)) },
+                            onEdit = { course -> navController.navigate(Routes.courseEdit(course.id)) },
+                            onSettings = { navController.navigate(Routes.SETTINGS) },
+                        )
+                    }
                 }
 
                 composable(Routes.IMPORT) {
@@ -177,6 +188,8 @@ fun CourseNav() {
                         viewModel = viewModel,
                         onBack = goBack,
                         onPeriods = { navController.navigate(Routes.PERIODS) },
+                        onPeriodSchedules = { navController.navigate(Routes.PERIOD_SCHEDULES) },
+                        onTimetables = { navController.navigate(Routes.TIMETABLES) },
                         onByo = { navController.navigate(Routes.BYO_CONFIG) },
                         onHelp = { navController.navigate(Routes.ADAPT_HELP) },
                         onOpenReview = { navController.navigate(Routes.REVIEW) },
@@ -184,7 +197,67 @@ fun CourseNav() {
                 }
 
                 composable(Routes.PERIODS) {
-                    PeriodSettingsScreen(viewModel = viewModel, onBack = goBack)
+                    PeriodSettingsScreen(
+                        viewModel = viewModel,
+                        onBack = goBack,
+                        onSchedules = { navController.navigate(Routes.PERIOD_SCHEDULES) },
+                    )
+                }
+
+                composable(Routes.PERIOD_SCHEDULES) {
+                    PeriodSchedulesScreen(
+                        viewModel = viewModel,
+                        onBack = goBack,
+                        onCreate = { copyFromId ->
+                            navController.navigate(Routes.periodScheduleEditor(null, copyFromId))
+                        },
+                        onEdit = { id ->
+                            navController.navigate(Routes.periodScheduleEditor(id, null))
+                        },
+                    )
+                }
+
+                composable(
+                    route = Routes.PERIOD_SCHEDULE_EDITOR,
+                    arguments = listOf(
+                        navArgument("scheduleId") { type = NavType.LongType },
+                        navArgument("copyFromId") { type = NavType.LongType },
+                    ),
+                ) { entry ->
+                    PeriodScheduleEditorScreen(
+                        viewModel = viewModel,
+                        scheduleId = entry.arguments?.getLong("scheduleId")?.takeIf { it >= 0 },
+                        copyFromId = entry.arguments?.getLong("copyFromId")?.takeIf { it >= 0 },
+                        onBack = goBack,
+                    )
+                }
+
+                composable(Routes.TIMETABLES) {
+                    TimetableVersionsScreen(
+                        viewModel = viewModel,
+                        onBack = goBack,
+                        onCreate = { copyFromId ->
+                            navController.navigate(Routes.timetableEditor(null, copyFromId))
+                        },
+                        onEdit = { id ->
+                            navController.navigate(Routes.timetableEditor(id, null))
+                        },
+                    )
+                }
+
+                composable(
+                    route = Routes.TIMETABLE_EDITOR,
+                    arguments = listOf(
+                        navArgument("timetableId") { type = NavType.LongType },
+                        navArgument("copyFromId") { type = NavType.LongType },
+                    ),
+                ) { entry ->
+                    TimetableEditorScreen(
+                        viewModel = viewModel,
+                        timetableId = entry.arguments?.getLong("timetableId")?.takeIf { it >= 0 },
+                        copyFromId = entry.arguments?.getLong("copyFromId")?.takeIf { it >= 0 },
+                        onBack = goBack,
+                    )
                 }
 
                 composable(Routes.BYO_CONFIG) {

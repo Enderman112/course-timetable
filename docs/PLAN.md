@@ -1,10 +1,10 @@
 # 课表 App 基础版实施方案
 
-> 状态：基础版已实现，并已按 `app → data → core` 分层；工具链已升级到 Kotlin `2.5.0` / KSP `2.3.16`（Gradle `9.9.4`、AGP `9.5.3`），JVM 单元测试（core 46 + data 5）、Debug 构建与 `data` / `app` 的 `lintDebug`（0 errors）复验通过，已配置 GitHub Actions CI、MITNC-1.0 许可证与 DSH 徽章。`iosApp/` 只是 SwiftUI 占位，core 仍为 Kotlin/JVM、尚未迁为 KMP。**已在 Android 17（API 37）模拟器上完成一轮人工验收**（含课表七列同屏与三档间距、学校选择与 WebView 登录页显示、两种桌面小组件以及断网/结束进程场景）；尚未在物理真机上验收，真实教务账号登录后的页面读取、真实 BYO 在线调用与开机广播也未验收。实际运行、测试和已知限制见根目录 `README.md`。
+> 状态：基础版已实现，并已按 `app → data → core` 分层；工具链已升级到 Kotlin `2.5.0` / KSP `2.3.16`（Gradle `9.9.4`、AGP `9.5.3`），JVM 单元测试（core 52 + data 12）、Debug 构建与 `data` / `app` 的 `lintDebug`（0 errors）复验通过，已配置 GitHub Actions CI、MITNC-1.0 许可证与 DSH 徽章。`iosApp/` 只是 SwiftUI 占位，core 仍为 Kotlin/JVM、尚未迁为 KMP。**已在 Android 17（API 37）模拟器上完成一轮人工验收**（含课表七列同屏与三档间距、学校选择与 WebView 登录页显示、两种桌面小组件、断网/结束进程场景，以及多课表/多作息版本的新建、复制、切换、删除与节数约束）；尚未在物理真机上验收，真实教务账号登录后的页面读取、真实 BYO 在线调用与开机广播也未验收。实际运行、测试和已知限制见根目录 `README.md`。
 
 ## 1. 范围与约束
 
-- 单课表、单学期、离线优先；Android 8.0（API 26）及以上。
+- 离线优先；Android 8.0（API 26）及以上；已扩展支持多套课表版本（每版对应一套学期信息，课程独立）与多套作息版本，可按需切换。
 - 周视图 / 日视图、课程增删改、拖拽移动、冲突提示、节次作息、周起始日、主题、课表间距与 JSON 数据迁移；周视图支持紧凑 / 标准 / 宽松三档间距并始终七列同屏，紧凑档可在常见手机一屏显示全部 12 节。
 - 所有导入先进入内存草稿和校对页；只有用户确认后才调用统一的落库入口。
 - 首个适配器：湖州师范大学正方教务（表格页 + 列表页）。解析器只认识 `ZfAdapterConfig`；登录入口、课表路径、第一周、选择器和字段标签都在配置里。
@@ -102,24 +102,25 @@ Course/
 
 ### 3.2 Room
 
-`courses` 表：`id INTEGER PRIMARY KEY AUTOINCREMENT`，其余字段为非空或可空列；不存密码、Cookie、API Key。DAO 提供 `observeAll`、`getAll`、`insert`、`update`、`deleteById`、`insertAll`、`replaceAll`。
+`courses` 表：`id INTEGER PRIMARY KEY AUTOINCREMENT`，其余字段为非空或可空列；不存密码、Cookie、API Key。多课表版本引入 `timetableId INTEGER NOT NULL DEFAULT 1` 归属列，旧数据经 `MIGRATION_1_2` 归入默认课表；数据库当前 `version = 2`。DAO 提供 `observeByTimetable`、`getByTimetable`、`observeCounts`、`getAll`、`getById`、`insert`、`update`、`deleteById`、`insertAll`、`deleteByTimetable`、`clear`。`RoomCourseRepository` 读取当前课表版本并据此过滤课程；`copyCourses` 在同一 Room 事务中把课程深拷贝到新版本并分配新 id，`saveImported` 只在当前版本内替换/追加。
 
 ### 3.3 DataStore（`course_settings`）
 
 | Key | 内容 |
 |---|---|
-| `semester_name` | 学期名称，默认“2026-2027 学年第 1 学期” |
-| `first_week_start` | 第一周起始日 ISO 字符串；未设置时使用适配器 `firstWeekStartDate`（当前 `2026-09-07`） |
-| `week_start` | 周起始日 1..7，默认周一 |
+| `timetable_versions` | `List<TimetableProfile>` JSON：每套课表的 `id/name/semesterName/firstWeekStart/weekStart`；每版独立 |
+| `active_timetable_id` | 当前课表版本 id |
+| `period_schedules` | `List<PeriodSchedule>` JSON：每套作息的 `id/name/periods`；每套独立 |
+| `active_period_schedule_id` | 当前作息版本 id |
+| `semester_name` / `first_week_start` / `week_start` | 旧版单课表键，读取时用于迁移默认课表版本；新保存通过版本 JSON 持久化 |
 | `theme` | `SYSTEM` / `LIGHT` / `DARK` |
 | `timetable_spacing` | `COMPACT` / `STANDARD` / `RELAXED`，默认 `STANDARD`；控制周视图行高、列间距、卡片留白与字号 |
-| `periods` | `List<PeriodTime>` JSON，默认 12 节 |
+| `periods` | 旧版 `List<PeriodTime>` JSON；读取时迁移为默认作息，默认 12 节 |
 | `api_preset` | `DEEPSEEK` / `CUSTOM` |
 | `api_base_url` | 默认 `https://api.deepseek.com` |
 | `api_model` | 默认 `deepseek-flash` |
 
-`PeriodTime(period, startMinute, endMinute)`，分钟数从 00:00 起。API Key 不在 DataStore。
-`first_week_start` 未设置时默认使用适配器配置的 `firstWeekStartDate`，用户可在设置中覆盖。
+`PeriodTime(period, startMinute, endMinute)`，分钟数从 00:00 起。API Key 不在 DataStore。`AppSettings` 暴露当前生效版本的 `semesterName/firstWeekStart/weekStart/periods` 聚合属性；`TimetableProfile` / `PeriodSchedule` 归属与切换由 `SettingsVersions` 纯函数维护。首次读取若缺少版本键，用旧键构造默认版本（第一周起始日缺省取适配器 `firstWeekStartDate`，当前 `2026-09-07`），旧课程归属 `timetableId=1`。旧的 `updateSemester` / `updateFirstWeekStart` / `updateWeekStart` / `updatePeriods` 仅修改当前生效版本。
 
 ### 3.4 小组件快照
 
@@ -177,10 +178,14 @@ core 端口（Android 实现位于 `:data`，未来 iOS 实现见 `iosApp/README
 ```kotlin
 interface CourseRepository : ImportStore {
     val courses: Flow<List<Course>>
+    val courseCounts: Flow<Map<Long, Int>>
     suspend fun getById(id: Long): Course?
     suspend fun add(course: Course): Long
     suspend fun update(course: Course)
     suspend fun delete(id: Long)
+    suspend fun allCoursesFor(timetableId: Long): List<Course>
+    suspend fun copyCourses(fromTimetableId: Long, toTimetableId: Long): Int
+    suspend fun deleteCoursesForTimetable(timetableId: Long)
 }
 interface SettingsRepository {
     val settings: Flow<AppSettings>
@@ -189,8 +194,21 @@ interface SettingsRepository {
     suspend fun updateFirstWeekStart(date: LocalDate)
     suspend fun updateWeekStart(isoDay: Int)
     suspend fun updateTheme(mode: ThemeMode)
+    suspend fun updateTimetableSpacing(spacing: TimetableSpacing)
     suspend fun updatePeriods(periods: List<PeriodTime>)
     suspend fun updateApiConfig(preset: ApiPreset, baseUrl: String, model: String)
+
+    suspend fun createTimetable(
+        name: String, semesterName: String, firstWeekStart: LocalDate,
+        weekStart: Int, activate: Boolean = true,
+    ): TimetableProfile
+    suspend fun switchTimetable(id: Long)
+    suspend fun updateTimetable(id: Long, name: String, semesterName: String, firstWeekStart: LocalDate, weekStart: Int)
+    suspend fun deleteTimetable(id: Long): Long
+    suspend fun createPeriodSchedule(name: String, periods: List<PeriodTime>, activate: Boolean = true): PeriodSchedule
+    suspend fun updatePeriodSchedule(id: Long, name: String, periods: List<PeriodTime>)
+    suspend fun switchPeriodSchedule(id: Long)
+    suspend fun deletePeriodSchedule(id: Long, replacementId: Long? = null)
 }
 interface ApiKeyStore { fun save(key: String); fun load(): String?; fun clear() }
 data class ByoApiConfig(val baseUrl: String, val apiKey: String, val model: String)
@@ -209,6 +227,8 @@ class ByoImportFlow(private val recognizer: ByoRecognizer) {
 ```
 
 App 状态集中在 `AppViewModel`（课程、导入会话、BYO 配置/失败态、设置），只面向 `:core` 端口；导入统一通过 `ImportCoordinator`。实现绑定由 `:data` 的 Hilt `DataModule` / `BindingsModule` 提供，学校配置由 `:data` 的 `AdapterConfigSource` 从 app assets 加载一次。当前没有单独的 `ImportViewModel`。
+
+多版本相关 AppViewModel 行为：`createTimetable`（空白或复制；复制时校验源课程可被当前作息容纳，Room 深拷贝成功后切换到新版本）、`updateTimetable`、`switchTimetable`、`deleteTimetable`、`createPeriodSchedule`、`savePeriodSchedule`、`switchPeriodSchedule`、`deletePeriodSchedule`。切换课表/作息、新建并启用、删除当前版本后，会清理导入草稿与待确认拖拽状态并刷新小组件。当前课表课程最高 `endPeriod` 大于目标作息节数时，切换/新建启用/删除替代/缩减当前作息都会被拒绝并提示。日期输入通过 `normalizeDateInput` 兼容中文全角连字符。
 
 ## 5. 导入流程
 
@@ -276,20 +296,22 @@ Room 单事务写入 → 快照更新 → 小组件刷新
 - 刷新：`nextUpdateAt` 返回当前课结束时间，否则下一节开始时间，否则次日零点。`AlarmManager` 只做本地广播更新；系统授予精确闹钟权限时精确触发，否则使用 `setAndAllowWhileIdle`，并以 AppWidget 的 30 分钟周期更新兜底。开机、改时间、改时区时重排闹钟。
 - 周网格：七个星期列按可用宽度等分，不横向滚动；列间距与行高只由 `TimetableSpacing` 档位决定，不改变课表数据；`layoutLanes` 按重叠连通簇计算列数，仅在真正重叠的课程间分栏，同一格里并列课程各自使用完整列宽的等分。紧凑档在 448×997dp 模拟器上可一屏显示 7 天 × 12 节。
 - 整周小组件：读取与“现在/下一节”相同的 `widget_snapshot`；标题显示学期与当前周；按 `WeekCalculator.orderedDays` 的星期起始顺序绘制 7 列 × 全部节次。当前周有效课程在起始节显示课程名（同格多课以 `/` 连接），延续节只填课程背景色；每次更新先对容器 `removeAllViews` 再添加行，避免 AppWidgetHost 复用视图时出现重复网格；课程 ARGB 以 `Int` 重载与浅底混合成可读背景。
+- 多版本规则：课表版本与作息版本分别独立保存；删除当前课表版本按原位置优先选择后续版本的 `activeTimetableIdAfterDelete`；删除当前作息时 AppViewModel 从其余作息中按相邻顺序选择节数足够的第一套作为替代，找不到则拒绝。课程按节次编号归属，修改作息只改变钟表时间，不迁移课程节次。
 
 ## 7. 分阶段任务与验收
 
 | 阶段 | 产出 | 验收 | 当前状态 |
 |---|---|---|---|
 | P0 方案 | 本文档、任务看板、Gradle 骨架、Git 仓库 | 文档完整；`:core` 构建通过 | 方案与骨架完成；Git 仓库在 P6 初始化 |
-| P1 core | 模型、周次、冲突、校对与导入协调器、正方解析器、BYO 结果解析与流程、快照解析 | `:core:test` 全绿，覆盖周次解析/单双周/冲突/预览不落库/解析器/快照/BYO 回退流程 | 完成，core 46 项通过 |
-| P2 数据层 | Room、DataStore、Repository、Keystore、OkHttp 客户端、文件与图片适配、Hilt 绑定 | `:data:testDebugUnitTest` 与 `:app:compileDebugKotlin` 通过 | 完成，相关实现与 Hilt 绑定位于 `:data`，data 5 项单测通过；连接真实 Keystore 的仪器化测试未做 |
+| P1 core | 模型、周次、冲突、校对与导入协调器、正方解析器、BYO 结果解析与流程、快照解析 | `:core:test` 全绿，覆盖周次解析/单双周/冲突/预览不落库/解析器/快照/BYO 回退流程 | 完成，core 52 项通过（含多版本设置纯逻辑 7 项） |
+| P2 数据层 | Room、DataStore、Repository、Keystore、OkHttp 客户端、文件与图片适配、Hilt 绑定 | `:data:testDebugUnitTest` 与 `:app:compileDebugKotlin` 通过 | 完成，相关实现与 Hilt 绑定位于 `:data`，data 12 项单测通过；连接真实 Keystore 的仪器化测试未做；Room 已加 1→2 迁移 |
 | P3 导入 | 统一 AppViewModel + ImportCoordinator、WebView 直连、文件/粘贴/JSON、BYO OkHttp 客户端、适配帮助 | BYO 失败回退与不泄漏测试通过 | 完成，5 项 core 流程测试与 5 项 data 客户端测试通过；真实 BYO 在线调用未执行 |
 | P4 UI | 首页周/日视图、拖拽与冲突弹窗、编辑器、导入页/校对页、设置各页、七列同屏与三档间距 | 可安装启动，主要路径可操作 | 已在 Android 17 模拟器人工验收手动增删改、冲突、拖拽、粘贴导入、主题/节次/间距、学校选择、WebView 登录页；其余页面代码与编译完成，未做真机验收 |
 | P5 小组件 | 布局、Provider、闹钟、开机广播；现在/下一节（4×2）与整周课表（4×4） | 模拟器桌面显示，断网/结束后台进程仍显示快照 | 已在 Android 17 模拟器验收两种微件；现在/下一节通过断网 + 结束进程，整周微件验证了离线本地渲染、并入课程与重复刷新不重影；开机广播与物理设备未验收 |
-| P6 发布 | README（运行、测试、限制、下一步）、构建产物、GitHub 公开仓库、CI 与许可证 | `test`、`assembleDebug`、`lint` 与 CI 通过，代码已推送 | 完成：README、Debug APK、51 项单测、`lintDebug`（0 errors）、Android CI、MITNC-1.0 许可证与 DSH 徽章；仓库已公开 |
+| P6 发布 | README（运行、测试、限制、下一步）、构建产物、GitHub 公开仓库、CI 与许可证 | `test`、`assembleDebug`、`lint` 与 CI 通过，代码已推送 | 完成：README、Debug APK、全量单测、`lintDebug`（0 errors）、Android CI、MITNC-1.0 许可证与 DSH 徽章；仓库已公开 |
 | P7 iOS 准备分层 | core 收拢模型/用例/端口，Android 适配移入 `:data`，`:app` 保留表现层，添加 `iosApp/` SwiftUI 占位与迁移说明 | `app → data → core` 依赖方向清晰；core/data/app 单测与 Debug 构建通过 | 完成；core 仍为 JVM，KMP target、Xcode 工程与 iOS 实现留待后续 |
 | P8 工具链升级 | Kotlin `2.5.0`、KSP `2.3.16`，处理 Hilt 元数据与 Jsoup 空值注解兼容，消除 Kotlin 2.5 新编译警告 | 全量单测、两模块 lint、Debug 构建与 CI 通过 | 完成并复验；临时 KSP 约束与官方兼容范围说明见 README，Android CI 结果以 Actions 为准 |
 | P9 模拟器验收后增量 | 课表间距三档与七列同屏、WebView 登录页高度兜底、学校选择子页、周次切换修复、整周课表小组件 | 模拟器端到端操作通过，单测、lint 与 Debug 构建全绿 | 完成并实机（模拟器）验证；新增 UI 仍无仪器化测试，真机/其他 ROM 待补 |
+| P10 多课表与多作息版本 | 课表版本新建/复制/编辑/切换/删除、作息版本新建/复制/编辑/切换/删除、Room v2 迁移、节数约束、日期输入归一化、版本测试 | core/data 单测、lint、Debug 构建与 Android 17 模拟器人工验收通过 | 完成：core 52 项、data 12 项全通过；模拟器验证了两版课表复制后各 8 门课隔离、日期全角归一化、作息复制/修改时间后小组件快照同步、节数不足时切换/删除被拒及替代切换；无仪器化测试与物理真机验收 |
 
 以上边界与限制已记录在 `README.md`：安卓系统可能延迟非精确本地闹钟；WebView 登录取决于学校页面本身的兼容性；粘贴文本仅支持约定的行格式；截图识别依赖所配置的 BYO 服务；目前只有 Android 17 模拟器人工验收，没有物理真机验收，也没有仪器化/UI 自动化测试。

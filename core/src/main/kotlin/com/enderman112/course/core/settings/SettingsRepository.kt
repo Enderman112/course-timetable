@@ -15,4 +15,36 @@ interface SettingsRepository {
     suspend fun updateTimetableSpacing(spacing: TimetableSpacing)
     suspend fun updatePeriods(periods: List<PeriodTime>)
     suspend fun updateApiConfig(preset: ApiPreset, baseUrl: String, model: String)
+
+    suspend fun createTimetable(
+        name: String,
+        semesterName: String,
+        firstWeekStart: LocalDate,
+        weekStart: Int,
+        activate: Boolean = true,
+    ): TimetableProfile
+
+    suspend fun switchTimetable(id: Long)
+    suspend fun updateTimetable(
+        id: Long,
+        name: String,
+        semesterName: String,
+        firstWeekStart: LocalDate,
+        weekStart: Int,
+    )
+
+    /** 返回删除后实际生效的课表版本 id。 */
+    suspend fun deleteTimetable(id: Long): Long
+
+    suspend fun createPeriodSchedule(
+        name: String,
+        periods: List<PeriodTime>,
+        activate: Boolean = true,
+    ): PeriodSchedule
+
+    suspend fun updatePeriodSchedule(id: Long, name: String, periods: List<PeriodTime>)
+    suspend fun switchPeriodSchedule(id: Long)
+
+    /** replacementId 仅在删除当前作息时使用。 */
+    suspend fun deletePeriodSchedule(id: Long, replacementId: Long? = null)
 }

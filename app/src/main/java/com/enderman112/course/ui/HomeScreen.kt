@@ -187,7 +187,7 @@ fun HomeScreen(
                 Column(Modifier.weight(1f)) {
                     Text("课表", style = MaterialTheme.typography.headlineLarge)
                     Text(
-                        settings.semesterName.ifBlank { "我的学期" },
+                        "${settings.activeTimetable.name} · ${settings.semesterName.ifBlank { "我的学期" }}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

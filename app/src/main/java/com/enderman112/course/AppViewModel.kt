@@ -27,7 +27,9 @@ import com.enderman112.course.core.security.ApiKeyStore
 import com.enderman112.course.core.settings.ApiPreset
 import com.enderman112.course.core.settings.AppSettings
 import com.enderman112.course.core.settings.SettingsRepository
+import com.enderman112.course.core.settings.SettingsVersions
 import com.enderman112.course.core.settings.ThemeMode
+import com.enderman112.course.core.settings.normalizeDateInput
 import com.enderman112.course.core.settings.TimetableSpacing
 import com.enderman112.course.core.zf.ZfAdapterConfig
 import com.enderman112.course.core.zf.ZfTimetableParser
@@ -85,6 +87,9 @@ class AppViewModel @Inject constructor(
 
     val settings: StateFlow<AppSettings> = settingsRepository.settings
         .stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+
+    val courseCounts: StateFlow<Map<Long, Int>> = courseRepository.courseCounts
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     private val _hasApiKey = MutableStateFlow(false)
     val hasApiKey: StateFlow<Boolean> = _hasApiKey.asStateFlow()
@@ -509,7 +514,7 @@ class AppViewModel @Inject constructor(
 
     fun updateFirstWeekStart(raw: String) {
         val date = try {
-            LocalDate.parse(raw.trim())
+            LocalDate.parse(normalizeDateInput(raw))
         } catch (_: DateTimeParseException) {
             _message.value = "第一周起始日格式应为 yyyy-MM-dd"
             return
@@ -543,21 +548,322 @@ class AppViewModel @Inject constructor(
     }
 
     fun savePeriods(periods: List<PeriodTime>, onSaved: () -> Unit) {
-        if (periods.isEmpty() || periods.any { !it.valid() }) {
-            _message.value = "每节开始时间必须早于结束时间"
-            return
-        }
         viewModelScope.launch {
-            runCatching {
-                settingsRepository.updatePeriods(periods)
-                refreshWidgetQuietly()
-            }.onSuccess {
+            val current = settingsRepository.current()
+            val active = current.activePeriodSchedule
+            val error = persistPeriodSchedule(active.id, active.name, periods)
+            if (error == null) {
                 _message.value = "节次作息已保存"
                 onSaved()
-            }.onFailure {
-                _message.value = "保存失败，请检查输入"
+            } else {
+                _message.value = error
             }
         }
+    }
+
+    fun savePeriodSchedule(
+        id: Long,
+        name: String,
+        periods: List<PeriodTime>,
+        onFinished: (String?) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val error = persistPeriodSchedule(id, name, periods)
+            _message.value = if (error == null) "作息已保存" else error
+            onFinished(error)
+        }
+    }
+
+    private suspend fun persistPeriodSchedule(
+        id: Long,
+        name: String,
+        periods: List<PeriodTime>,
+    ): String? = try {
+        val normalized = SettingsVersions.normalizePeriods(periods)
+        val trimmed = name.trim()
+        require(trimmed.isNotEmpty()) { "作息名称不能为空" }
+        val current = settingsRepository.current()
+        require(current.periodSchedules.none { it.id != id && it.name == trimmed }) {
+            "已存在同名作息，请换一个名称"
+        }
+        require(current.periodSchedules.any { it.id == id }) { "作息版本不存在" }
+        if (id == current.activePeriodScheduleId) {
+            requireCoursesFit(courseRepository.allCourses(), normalized.size)
+        }
+        settingsRepository.updatePeriodSchedule(id, trimmed, normalized)
+        if (id == current.activePeriodScheduleId) refreshWidgetQuietly()
+        null
+    } catch (e: IllegalArgumentException) {
+        e.message ?: "保存失败，请检查输入"
+    } catch (_: Exception) {
+        "保存失败，请重试"
+    }
+
+    fun createPeriodSchedule(
+        name: String,
+        periods: List<PeriodTime>,
+        activate: Boolean = true,
+        onFinished: (String?) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val error = try {
+                val normalized = SettingsVersions.normalizePeriods(periods)
+                val trimmed = name.trim()
+                require(trimmed.isNotEmpty()) { "作息名称不能为空" }
+                val current = settingsRepository.current()
+                require(current.periodSchedules.none { it.name == trimmed }) {
+                    "已存在同名作息，请换一个名称"
+                }
+                if (activate) requireCoursesFit(courseRepository.allCourses(), normalized.size)
+                settingsRepository.createPeriodSchedule(trimmed, normalized, activate)
+                if (activate) {
+                    clearVersionTransientState()
+                    refreshWidgetQuietly()
+                }
+                null
+            } catch (e: IllegalArgumentException) {
+                e.message ?: "保存失败，请检查输入"
+            } catch (_: Exception) {
+                "保存失败，请重试"
+            }
+            _message.value = if (error == null) "作息已保存" else error
+            onFinished(error)
+        }
+    }
+
+    fun switchPeriodSchedule(id: Long) {
+        viewModelScope.launch {
+            try {
+                val current = settingsRepository.current()
+                val target = current.periodSchedules.firstOrNull { it.id == id }
+                    ?: throw IllegalArgumentException("作息版本不存在")
+                if (current.activePeriodScheduleId == id) {
+                    _message.value = "正在使用作息《${target.name}》"
+                    return@launch
+                }
+                requireCoursesFit(courseRepository.allCourses(), target.periods.size)
+                settingsRepository.switchPeriodSchedule(id)
+                clearVersionTransientState()
+                refreshWidgetQuietly()
+                _message.value = "已切换到作息《${target.name}》"
+            } catch (e: IllegalArgumentException) {
+                _message.value = e.message ?: "切换失败"
+            } catch (_: Exception) {
+                _message.value = "切换失败，请重试"
+            }
+        }
+    }
+
+    fun deletePeriodSchedule(id: Long) {
+        viewModelScope.launch {
+            try {
+                val current = settingsRepository.current()
+                require(current.periodSchedules.size > 1) { "至少保留一套作息" }
+                val target = current.periodSchedules.firstOrNull { it.id == id }
+                    ?: throw IllegalArgumentException("作息版本不存在")
+                if (current.activePeriodScheduleId == id) {
+                    val courses = courseRepository.allCourses()
+                    val index = current.periodSchedules.indexOfFirst { it.id == id }
+                    val remaining = current.periodSchedules.filterNot { it.id == id }
+                    val cutoff = index.coerceAtMost(remaining.size)
+                    val ordered = remaining.drop(cutoff) + remaining.take(cutoff)
+                    val replacement = ordered.firstOrNull { schedule ->
+                        courses.none { it.endPeriod > schedule.periods.size }
+                    } ?: throw IllegalArgumentException(
+                        "没有其他作息能容纳当前课表的全部节次；请先新建或调大作息，或调整课程",
+                    )
+                    settingsRepository.deletePeriodSchedule(id, replacement.id)
+                    clearVersionTransientState()
+                    refreshWidgetQuietly()
+                    _message.value = "已删除当前作息，切换到《${replacement.name}》"
+                } else {
+                    settingsRepository.deletePeriodSchedule(id, null)
+                    _message.value = "已删除作息《${target.name}》"
+                }
+            } catch (e: IllegalArgumentException) {
+                _message.value = e.message ?: "删除失败"
+            } catch (_: Exception) {
+                _message.value = "删除失败，请重试"
+            }
+        }
+    }
+
+    // ---------- Timetable versions ----------
+
+    fun createTimetable(
+        name: String,
+        semesterName: String,
+        firstWeekStartRaw: String,
+        weekStart: Int,
+        copyFromId: Long?,
+        onFinished: (String?) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val error = try {
+                val first = parseDateOrThrow(firstWeekStartRaw)
+                val trimmedName = name.trim()
+                val semester = semesterName.trim()
+                require(trimmedName.isNotEmpty()) { "课表名称不能为空" }
+                require(semester.isNotEmpty()) { "学期名称不能为空" }
+                require(weekStart in 1..7) { "每周起始日无效" }
+                val current = settingsRepository.current()
+                require(current.timetableVersions.none { it.name == trimmedName }) {
+                    "已存在同名课表，请换一个名称"
+                }
+                val source = copyFromId?.let { id ->
+                    current.timetableVersions.firstOrNull { it.id == id }
+                        ?: throw IllegalArgumentException("要复制的课表不存在")
+                }
+                val sourceCourses = source?.let { courseRepository.allCoursesFor(it.id) }.orEmpty()
+                if (source != null) requireCoursesFit(sourceCourses, current.periods.size)
+                val created = settingsRepository.createTimetable(
+                    name = trimmedName,
+                    semesterName = semester,
+                    firstWeekStart = first,
+                    weekStart = weekStart,
+                    activate = false,
+                )
+                try {
+                    if (source != null) courseRepository.copyCourses(source.id, created.id)
+                    switchTimetableInternal(created.id)
+                } catch (e: Exception) {
+                    runCatching { courseRepository.deleteCoursesForTimetable(created.id) }
+                    runCatching { settingsRepository.deleteTimetable(created.id) }
+                    throw e
+                }
+                _message.value = if (source != null) {
+                    "已复制并切换到《${created.name}》，共 ${sourceCourses.size} 门课程"
+                } else {
+                    "已新建并切换到《${created.name}》"
+                }
+                null
+            } catch (e: IllegalArgumentException) {
+                e.message ?: "保存失败，请检查输入"
+            } catch (_: Exception) {
+                "保存失败，请重试"
+            }
+            if (error != null) _message.value = error
+            onFinished(error)
+        }
+    }
+
+    fun updateTimetable(
+        id: Long,
+        name: String,
+        semesterName: String,
+        firstWeekStartRaw: String,
+        weekStart: Int,
+        onFinished: (String?) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val error = try {
+                val first = parseDateOrThrow(firstWeekStartRaw)
+                val trimmedName = name.trim()
+                val semester = semesterName.trim()
+                require(trimmedName.isNotEmpty()) { "课表名称不能为空" }
+                require(semester.isNotEmpty()) { "学期名称不能为空" }
+                require(weekStart in 1..7) { "每周起始日无效" }
+                val current = settingsRepository.current()
+                require(current.timetableVersions.any { it.id == id }) { "课表版本不存在" }
+                require(current.timetableVersions.none { it.id != id && it.name == trimmedName }) {
+                    "已存在同名课表，请换一个名称"
+                }
+                settingsRepository.updateTimetable(
+                    id = id,
+                    name = trimmedName,
+                    semesterName = semester,
+                    firstWeekStart = first,
+                    weekStart = weekStart,
+                )
+                refreshWidgetQuietly()
+                _message.value = "课表信息已保存"
+                null
+            } catch (e: IllegalArgumentException) {
+                e.message ?: "保存失败，请检查输入"
+            } catch (_: Exception) {
+                "保存失败，请重试"
+            }
+            if (error != null) _message.value = error
+            onFinished(error)
+        }
+    }
+
+    fun switchTimetable(id: Long) {
+        viewModelScope.launch {
+            try {
+                val current = settingsRepository.current()
+                val target = current.timetableVersions.firstOrNull { it.id == id }
+                    ?: throw IllegalArgumentException("课表版本不存在")
+                if (current.activeTimetableId == id) {
+                    _message.value = "正在使用《${target.name}》"
+                    return@launch
+                }
+                switchTimetableInternal(id)
+                _message.value = "已切换到《${target.name}》"
+            } catch (e: IllegalArgumentException) {
+                _message.value = e.message ?: "切换失败"
+            } catch (_: Exception) {
+                _message.value = "切换失败，请重试"
+            }
+        }
+    }
+
+    fun deleteTimetable(id: Long) {
+        viewModelScope.launch {
+            try {
+                val current = settingsRepository.current()
+                require(current.timetableVersions.size > 1) { "至少保留一个课表版本" }
+                val target = current.timetableVersions.firstOrNull { it.id == id }
+                    ?: throw IllegalArgumentException("课表版本不存在")
+                val wasActive = current.activeTimetableId == id
+                val nextId = if (wasActive) SettingsVersions.activeTimetableIdAfterDelete(current, id) else current.activeTimetableId
+                if (wasActive) requireCoursesFit(courseRepository.allCoursesFor(nextId), current.periods.size)
+                courseRepository.deleteCoursesForTimetable(id)
+                settingsRepository.deleteTimetable(id)
+                if (wasActive) {
+                    clearVersionTransientState()
+                    refreshWidgetQuietly()
+                    val nextName = settingsRepository.current().activeTimetable.name
+                    _message.value = "已删除《${target.name}》，切换到《$nextName》"
+                } else {
+                    _message.value = "已删除课表《${target.name}》"
+                }
+            } catch (e: IllegalArgumentException) {
+                _message.value = e.message ?: "删除失败"
+            } catch (_: Exception) {
+                _message.value = "删除失败，请重试"
+            }
+        }
+    }
+
+    private suspend fun switchTimetableInternal(id: Long) {
+        val current = settingsRepository.current()
+        require(current.timetableVersions.any { it.id == id }) { "课表版本不存在" }
+        if (current.activeTimetableId == id) return
+        requireCoursesFit(courseRepository.allCoursesFor(id), current.periods.size)
+        settingsRepository.switchTimetable(id)
+        clearVersionTransientState()
+        refreshWidgetQuietly()
+    }
+
+    private fun parseDateOrThrow(raw: String): LocalDate = try {
+        LocalDate.parse(normalizeDateInput(raw))
+    } catch (_: DateTimeParseException) {
+        throw IllegalArgumentException("第一周起始日格式应为 yyyy-MM-dd")
+    }
+
+    private fun requireCoursesFit(courses: List<Course>, periodCount: Int) {
+        val tooLong = courses.filter { it.endPeriod > periodCount }.maxByOrNull { it.endPeriod } ?: return
+        throw IllegalArgumentException(
+            "《${tooLong.name.ifBlank { "未命名课程" }}》上到第 ${tooLong.endPeriod} 节，" +
+                "而目标作息只有 $periodCount 节。请先切换到节数足够的作息，或调整课程。",
+        )
+    }
+
+    private fun clearVersionTransientState() {
+        _importSession.value = null
+        _pendingMove.value = null
+        _byoError.value = null
     }
 
     fun saveApiConfig(
