@@ -1,420 +1,118 @@
-# iOS 原生版本实施计划（待确认）
+# iOS 原生版实施记录（已实现 MVP）
 
-> 状态：规划稿，尚未开始 iOS 代码实现。按用户要求，先完成仓库扫描与方案输出，确认后再实现可编译运行的 iOS MVP。
+> 状态（2026-12-28）：本方案已经按用户确认的范围实现：原 `core` 迁为 KMP `shared`，新增 SwiftUI `iosApp`（CourseApp）与 WidgetKit 扩展（CourseWidget）。`xcodebuild` 在 Xcode 27.3 / iOS Simulator SDK 27.3 / arm64 下完成 App + Widget 的静态编译链接（`BUILD SUCCEEDED`）。
 >
-> 扫描基线：`main` 分支 `073557a`（本轮学校名称、卡片完整显示尚未提交）。
+> 用户确认的范围：先交付可编译运行的 iOS MVP，与 Android 功能对齐；**本轮不做考试、倒计时、本地通知与 SwiftData**；真机使用用户自己的 Apple SDK/Team；Android 与 iOS 同时支持。所以原计划中的 Exam/SwiftData/本地通知调整为本轮暂缓项。
 >
-> 目标：SwiftUI 原生 App + KMP `XCFramework` 共享逻辑，复刻当前 Android 全部可用功能，并新增考试列表、考试编辑、考试倒计时与本地考试提醒。
+> 当前限制：本机 CoreSimulator/`simctl` 可执行文件缺失，没有可用 simulator runtime/device，未做 iOS 运行时、UI 自动化与真机验收；iOS 端只验证到编译、链接与资源打包（及共享层 55 项 JVM 单测）。没有实际登录账号验收教务读取。详细限制见 `README.md` 与 `iosApp/README.md`。
 
-## 1. 仓库与环境扫描结论
+## 1. 环境与决策
 
-### 1.1 当前仓库
-
-| 检查项 | 现状 | 对 iOS 的影响 |
-|---|---|---|
-| `shared/` 模块 | **不存在** | 需要新建或把现有 `core` 迁成 KMP |
-| `core` 模块 | 纯 Kotlin/JVM（`kotlin("jvm")` + `java-library`），被 `data` 依赖 | 当前**不能**直接导出 iOS `XCFramework` |
-| `core` 与 Android SDK 解耦 | 业务代码不依赖 Android SDK；但使用 `java.time` 和 Jsoup | 需替换为 KMP 可用的 `kotlinx-datetime` 与 Ksoup（或自研 HTML 解析） |
-| 现有 Xcode 工程 | **不存在** `.xcodeproj` / `.xcworkspace` | 需要新建工程与共享 Scheme |
-| `iosApp/` | 只有 `CourseApp.swift`、`ContentView.swift` 占位与 README | 不参与 Gradle、CI 与当前 Android 交付 |
-| Android 功能规模 | 多课表版本、多作息版本、学校名称、完整卡片、三档间距、统一校对、两种小组件、BYO、JSON 备份 | iOS 需要全部对齐，并新增考试能力 |
-| 考试/Exam | 共享层与 Android 目前均无 Exam 模型 | 需要先扩展共享层，再实现 SwiftData 与 UI |
-
-`core` 已有、可直接成为 KMP `commonMain` 的资产（当前 55 项 JVM 测试覆盖）：
-
-- 模型：`Course`、`PeriodTime`、`ScheduleType`
-- 周次：`WeekSpec`、`WeekCalculator`
-- 冲突：`ConflictDetector`
-- 校对：`ImportModels`、`ImportReviewer`、`ImportCoordinator`
-- 导入：`CourseLineParser`、`VisibleTextSanitizer`、`BackupCodec`
-- 适配：`ZfAdapterConfig`、`ZfTimetableParser`、`AdaptationReportBuilder`
-- BYO：`ByoModels`（含 `ByoRecognizer` 端口）、`ImportDraft`
-- 设置与版本：`SettingsModels`、`SettingsVersions`、`SettingsRepository`
-- 小组件排程：`WidgetSnapshot`、`WidgetSnapshotCodec`、`ScheduleResolver`
-- 端口：`SettingsRepository`、`CourseRepository`、`ApiKeyStore`、`ByoRecognizer`
-
-### 1.2 本机工具链
-
-| 项 | 现状 |
+| 项 | 结果 |
 |---|---|
-| 系统 | macOS 27.4，arm64 |
-| Xcode | `/Applications/Xcode.app`，Xcode 27.3（Build 27C47） |
-| Swift | Swift 6.4.4 |
-| iOS SDK | 已安装 iPhoneOS / iPhoneSimulator SDK（需在实施第一步用 `xcodebuild -showsdks` 固定具体版本） |
-| CoreSimulator / `simctl` | **当前异常**：`xcrun simctl` 指向的 CoreSimulator 私有框架内 `simctl` 文件缺失，无法列出 runtime/device |
-| Xcode 工程生成 | 未发现 `xcodegen`、`tuist`、`pod` 等项目生成工具 |
-| Java | JDK 17.0.21 可用于 Gradle 与 Kotlin/Native 编译链 |
+| 开发机 | macOS arm64；Xcode 27.3 / Swift 6.4.4；iOS Simulator SDK 27.3；OpenJDK 17.0.21.1 |
+| Xcode 工程 | 使用 Ruby `xcodeproj` gem 1.28.1 通过 `iosApp/project.rb` 生成 `CourseTimetable.xcodeproj`（两个 target：CourseApp、CourseWidget，嵌入 Widget） |
+| KMP | 新建 `:shared` Kotlin Multiplatform 模块，targets：`jvm()`、`iosArm64()`、`iosSimulatorArm64()`；iOS 导出静态 framework，basename `Shared` |
+| 依赖 | `kotlinx-datetime 0.9.1`（替换 `java.time`）、`Ksoup 0.2.6`（替换 Jsoup）；沿用 Kotlin 2.5.0、kotlinx-serialization 1.9.0、coroutines 1.10.2 |
+| 部署目标 | iOS 18.0；bundle id `com.enderman112.course`，Widget 为 `com.enderman112.course.CourseWidget`；App Group `group.com.enderman112.course`；未签名，真机需自行选择 Team |
+| 工具链 | 本机无法自动下载 K/N，最终把官方 `kotlin-native-prebuilt-macos-aarch64-2.5.0` 解压到 `/tmp/kn/...`，并构建出 `Shared.framework`；仓库不包含这些大二进制 |
+| CI | `.github/workflows/android.yml` 更名 **CI**，含 `android`（`:shared:jvmTest` 等）与 `ios`（K/N framework → project.rb → xcodebuild 静态构建）两个 job |
 
-**结论**：iOS 实施第一件事是修复或重装 Xcode/CoreSimulator 以得到可用模拟器；另外要验证 Kotlin 2.5.0 的 Kotlin/Native 与 Xcode 27.3 / iOS SDK 27.x 的兼容性。如果官方兼容范围不覆盖，再决定升级 Kotlin 或固定使用兼容的 Xcode 工具链；不要盲目改工具链影响 Android 已通过的构建。
-
-## 2. 目标架构与模块依赖
-
-```mermaid
-flowchart TD
-    IOS["iosApp：SwiftUI + SwiftData + WidgetKit + Keychain + URLSession"]
-    IOSW["WidgetExtension：WidgetKit"]
-    SHARED["shared（KMP）：pure logic，导出 Shared.xcframework"]
-    ANDAPP["Android :app：Compose / AppWidget"]
-    ANDDATA["Android :data：Room / DataStore / Keystore / OkHttp"]
-    SHARED --> IOS
-    SHARED --> IOSW
-    SHARED --> ANDDATA
-    ANDDATA --> ANDAPP
-    IOS --> GROUP["App Group 容器：SwiftData store"]
-    IOSW --> GROUP
-```
-
-关键规则：
-
-1. **同一套业务规则只有一份**：周次计算、冲突检测、统一校对模型、HTML/文本解析、BYO 结果解析、排程解析、备份编解码都在 `shared`；Swift 不复制规则。
-2. **SwiftData 不直接持有 KMP 类型**：`@Model` 只放本地持久化字段；读取时映射成 KMP `Course`/`Exam` 再调用共享函数；写入统一经 `CourseStore` / `ExamStore`。
-3. **所有导入统一走校对页**：适配器、文件、粘贴、BYO 都只生成内存草稿；用户确认前不创建/更新 SwiftData，确认后一次事务写入。
-4. **主 App 与 Widget 通过 App Group 共享数据**：Widget Extension 自己创建 `ModelContainer`，与主 App 指向同一个 App Group 内的 SwiftData store URL；不能复用主 App 的容器实例，也不依赖后台刷新。
-5. **UI 全部 SwiftUI**：不引入 Compose Multiplatform。
-
-## 3. KMP 与 XCFramework 方案
-
-### 3.1 模块命名决策（请确认）
-
-扫描确认当前没有 `shared/`。推荐方案是把现有 `core` 迁为 KMP 并命名为 `:shared`：
-
-- 目录：`core/` → `shared/`
-- Gradle：`settings.gradle.kts` 的 `include(":core")` → `include(":shared")`；`:data` 依赖改为 `project(":shared")`
-- Kotlin 包名保持 `com.enderman112.course.core.*` 不变，减少业务代码改动
-- Android 单测命令由 `:core:test` 变为 `:shared:jvmTest`
-- Framework 名：`Shared`，输出 `shared/build/XCFrameworks/release/Shared.xcframework`
-
-若不想动 Android 模块路径，备选方案是保留 `:core` 目录和模块名，只把它改成 KMP，并用 `Shared.xcframework` 作为导出产物；但这样目录名与任务名仍是 `core`，与目标结构不一致。**默认按迁移为 `:shared` 执行，等待确认。**
-
-### 3.2 源码集结构
+## 2. 模块与目录
 
 ```text
-shared/
-  build.gradle.kts
-  src/
-    commonMain/kotlin/com/enderman112/course/core/
-      model/        Course, PeriodTime, Exam, ExamDraft, WeekSpec ...
-      domain/       ConflictDetector, ExamReminderPolicy ...
-      imports/      ImportModels / ImportReviewer / ImportCoordinator / CourseLineParser / ExamLineParser ...
-      settings/     SettingsModels / SettingsVersions / SettingsRepository ...
-      widget/       WidgetSnapshot / ScheduleResolver ...
-      backup/       BackupCodec（课程 + 考试）
-      zf/           ZfAdapterConfig / ZfTimetableParser（Ksoup）
-      byo/          ByoModels / ByoPromptBuilder / ByoResultParser
-      ports/        CourseRepository / SettingsRepository / ApiKeyStore / ByoRecognizer
-    commonTest/kotlin/...      共享逻辑测试（从现有 core 测试迁入）
-    jvmMain/kotlin/...         仅 JVM 需要的兼容代码（如有）
-    iosMain/kotlin/...         仅 iOS 需要的桥接/导出辅助（尽量少）
-  resources/adapters/          huznu_zf.json 等平台无关配置（各端打包）
+Android app ─┐
+             ├──> Android data (Room/DataStore/Keystore/OkHttp/Hilt) ──> shared (KMP commonMain)
+Android data ┘                                                              ↑
+iOS CourseApp (SwiftUI + AppModel) ── Kmp.swift / SharedBridge ────────────┘
+iOS CourseApp ──> App Group JSON (Courses/<id>.json + widget_snapshot_json)
+iOS CourseWidget (WidgetKit) ──> App Group snapshot + Shared ScheduleResolver
 ```
 
-### 3.3 迁移中要处理的 JVM 依赖
+- `shared/src/commonMain/kotlin/com/enderman112/course/core/`：沿用原包名，包含 model/domain/imports/zf/widget/data/repository/settings/security/byo/adapter，并新增 `bridge/SharedBridge.kt`（Swift 友好的静态门面）。
+- `shared/src/commonMain/resources/adapters/huznu_zf.json` 与 `AdapterCatalog` 嵌入的 JSON 保持同步；Android `AdapterConfigSource` 与 iOS `AppModel` 都通过 `AdapterCatalog.configs()` 读取学校入口配置，避免平台文件读取差异。
+- `app`：Android Compose 层改用 `shared`；新增 `KmpDates.kt` 把 ISO 字符串 ↔ `kotlinx.datetime.LocalDate` 与原有 `java.time.LocalDate` 互转；ViewModel 使用 `CoreBridge` 调用共享解析/BYO 流程；其余 Android 适配保留在 `data`。
+- `iosApp/CourseApp/`：`CourseApp.swift`（入口 + 全局 toast/navigation）、`AppModel.swift`、`Models.swift`（Swift DTO）、`Kmp.swift`（SharedBridge facade）、`Design.swift`、`Navigation.swift`、`HomeView.swift`、`CourseEditorView.swift`、`TimetableEditorView.swift`、`PeriodEditorView.swift`、`SettingsView.swift`、`SettingsExtraViews.swift`、`ImportViews.swift`、`ByoImportView.swift`、`ZhengWebScreen.swift`、`KeychainStore.swift`。
+- `iosApp/CourseWidget/CourseWidget.swift`：`CurrentNextProvider`（4×2）+ `WeekTimetableProvider`（4×4），只读取 App Group 快照。
+- `iosApp/Config/`：App/Widget `Info.plist` 与 entitlements；ATS 仅对 `huznu.edu.cn` 放行 HTTP 子域。
 
-| 现状 | 目标 | 迁移要点 |
+## 3. 数据与状态
+
+| 领域 | iOS 实现 | 备注 |
 |---|---|---|
-| `java.time.LocalDate/LocalDateTime/DayOfWeek` | `kotlinx-datetime`（最新稳定版 **0.9.1**；若 Kotlin 2.5 兼容性不足则固定 0.6.x 并记录原因） | 周次、周起始日、排程、快照时间全部改 KMP `LocalDate/LocalDateTime/DayOfWeek`；JVM 上现有行为由回归测试锁定 |
-| Jsoup | Ksoup（最新稳定版 **0.2.6**，KMP） | `ZfTimetableParser` 的 CSS 选择器、`fieldLabels`、title 属性、表格解析逐项迁移；用现有真实结构夹具和合成夹具做 parity 回归 |
-| `java.net`/OkHttp 在 `data` | 不进入 `shared` | `shared` 只保留 `ByoRecognizer` 端口与结果解析；Android 用 OkHttp，iOS 用 `URLSession` 实现客户端与端口 |
-| Android Keystore | 不进入 `shared` | `ApiKeyStore` 端口保留；iOS 用 Keychain 实现 |
-| Room / DataStore | 不进入 `shared` | 保留 `CourseRepository`/`SettingsRepository` 端口；iOS 用 SwiftData 实现 |
+| 课表/作息版本管理 | `shared` 的 `SettingsVersions` 纯规则（`Kmp` 转发） | 新建、复制、编辑、切换、删除与 Android 相同；节数/课程约束复用纯逻辑 |
+| 课程 | `AppModel.courses` 内存数组；按当前课表版本保存到 App Group 容器 `Courses/<timetableId>.json` | 原子写；切换/复制/删除版本时加载对应文件；复制版本会复制课程文件（不共享 ID） |
+| 设置 | `AppSettings` 的 JSON 存入 `UserDefaults.standard`（`course_settings_json`） | 与 Android DataStore 相互独立；不导入旧 Android 数据 |
+| 小组件快照 | 共享 `WidgetSnapshotCodec.encode` → App Group UserDefaults `widget_snapshot_json` | 每次保存/切换/导入后 `WidgetCenter.reloadAllTimelines()` |
+| API Key | `KeychainStore`（Security.framework，generic password，`kSecAttrAccessibleAfterFirstUnlock`，不进备份/导出） | 不存 UserDefaults/文件；更换 baseUrl 需重新输入 Key |
+| 文件/备份 | `.fileImporter` + `Data(contentsOf:)`；JSON 备份只含当前版本课程 | 导出用 `.fileExporter` 临时文件 |
+| 导入草稿 | 纯内存 `ImportSession`（通过 `Kmp` 桥） | 校对页确认前不调用保存；取消/退出即丢弃 |
 
-### 3.4 Gradle 导出配置（草案）
+说明：iOS 当前没有 SwiftData；用户确认本轮不纳入考试后，保留平台相关存储为 App Group JSON + UserDefaults 是更小且可测试的交付路径。后续若引入 SwiftData，必须同步解决主 App 与 Widget 扩展共享容器与快照一致性问题。
 
-```kotlin
-// shared/build.gradle.kts
-plugins {
-    alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.kotlinSerialization)
-}
+## 4. 功能对齐
 
-kotlin {
-    jvmToolchain(17)
-    jvm()
-    listOf(
-        iosX64(),
-        iosArm64(),
-        iosSimulatorArm64(),
-    ).forEach { target ->
-        target.binaries.framework {
-            baseName = "Shared"
-            isStatic = true
-            binaryOption("bundleId", "com.enderman112.course.shared")
-        }
-    }
-    sourceSets {
-        commonMain.dependencies {
-            implementation(libs.kotlinx.serialization.json)
-            implementation(libs.kotlinx.coroutines.core)
-            implementation(libs.kotlinx.datetime)
-            implementation(libs.ksoup)
-        }
-        commonTest.dependencies {
-            implementation(kotlin("test"))
-        }
-    }
-}
-```
+| 能力 | iOS 实现 |
+|---|---|
+| 周/日视图 | `HomeView`：周一至周日固定七列同屏（按每周起始日重排），三档间距（`Design`/本地布局参数），周切换与回到本周，今天高亮，当前/下一节标记，日视图 |
+| 课程编辑与拖拽 | `CourseEditorView`（教师、教室、备注、颜色、星期、节次、周次解析、调课/补课、冲突提示、删除）；`HomeView` 长按拖拽（`UILongPressGestureRecognizer` + 坐标命中），冲突弹窗确认；拖拽仅改节次/星期并保留时长 |
+| 多课表/多作息 | `TimetableEditorView`、`PeriodEditorView`、`TimetableVersionsView`、`PeriodVersionsView`：新建/复制/编辑/使用/删除，版本数量与课程节数约束复用共享规则 |
+| 统一导入 | `ImportViews` 五入口（教务直连/文件/粘贴/BYO/手动），所有解析结果只进入 `ImportSession` 校对页；校对页可逐项编辑/删除/勾选，处理无效项/重复项/冲突；确认才写入 `courses` |
+| 教务直连 | `ZhengWebScreen` WKWebView：入口原 WebVPN 门户、像素视口修正、同窗口 target=_blank/window.open、EnUES 加载页唤醒、工作台原生一次自动跳转、适配器 HTTP 域名白名单（`NSAllowsArbitraryLoadsInWebContent=false` + `NSExceptionDomains` huznu.edu.cn） |
+| 文件/粘贴 | 支持 `.html/.htm` 正方课表 HTML、`.json` 备份（同样进校对）、管道分隔文本行；共享 `FieldAdapter`/`ZfTimetableParser`/`VisibleTextSanitizer` |
+| BYO | `URLChatClient` 使用 URLSession + OpenAI Chat Completions；默认 DeepSeek `deepseek-flash`；只发送脱敏可见表格文本或所选单张图片（压缩为 JPEG/base64）；失败返回回退提示，可重试或改手动编辑 |
+| 适配帮助 | `SettingsExtraViews` 生成脱敏报告（共享 `AdaptationReportBuilder`）并提供系统分享；截图需用户自行确认/打码，不上传 |
+| 设置/备份 | 主题（跟随系统/浅/深）、课表间距、周起始日、第一周、学校名称、BYO 配置、JSON 导出/导入、版本管理、适配帮助与关于 |
+| 小组件 | WidgetKit 两种：现在/下一节（时间线在课程起止/午夜刷新）+ 整周课表（时间线跨周/午夜刷新）；只读 App Group 快照，调度用共享 `ScheduleResolver` |
 
-导出命令（任务名以 `./gradlew :shared:tasks --all` 实际输出为准）：
+## 5. 关键共享桥
+
+`SharedBridge`（package `com.enderman112.course.bridge`）向 Swift 提供不带 Kotlin 泛型的接口，包括：
+
+- 配置：`adapterConfigs()`、`defaultSettings()`、`adapterConfig(byId:)`。
+- 日期/周次：`courseInWeek`、`courseDates`、`dayOfWeek`、`weekForDate`、`canonicalWeeks`、`weekText`、`weeks()` 等。
+- 课程与冲突：`findConflicts`、`findConflicts`（草稿 `Exclusion` 对象）、周/日视图过滤。
+- 导入：`newSession(html/plain/backup/structured, previousCourses, periodCount, institutionName)`；`reviewSession`、`updateDraftCourse`、`removeDraftCourse`、`removeIssue`、`toggleValid`、`confirmImport`（仅在确认时返回待保存 `Course` 列表）、`discard`。
+- BYO：`buildByoMessagesText/Image`、`parseByoResponse`、`byoConfig`、`applyByoApiKey`。
+- 改编帮助：`buildAdaptationReport`；BYO 文本：`forByoApi`。
+- 格式：`canonicalWeeks`、`weekSummary`、`periodClock` 等（避免 Swift 重写业务规则）。
+
+Swift 侧 `Kmp.swift` 对 bridge 结果进行 DTO 转换；`Models.swift` 保持 `Course` 字段名与 Android `Course` 一一对应。所有跨桥调用在 `@MainActor` 上执行或只在 `AppModel` 中串行化，后台解析用 `Task.detached` 调用无状态 bridge 方法后再回主线程。
+
+## 6. 分阶段结果
+
+| 阶段 | 任务 | 结果 |
+|---|---|---|
+| P1 | `core` 迁为 `shared` KMP，替换 `java.time`/Jsoup，保留原包与 55 项 JVM 测试 | 完成：`:shared:jvmTest` 55/55；`:data:testDebugUnitTest` 12/12；Android `assembleDebug` 通过 |
+| P2 | 导出 iOS framework；验证 arm64 设备与模拟器 target | 完成：`linkDebugFrameworkIosSimulatorArm64` 与 `linkDebugFrameworkIosArm64` 构建成功（框架位于 `shared/build/bin/.../debugFramework/Shared.framework`） |
+| P3 | Xcode 工程生成器与 target/扩展/App Group/ATS 配置 | 完成：`iosApp/project.rb` 生成工程并成功 `xcodebuild`；App + Widget 编译链接通过 |
+| P4 | SwiftUI 主流程：周/日、编辑、拖拽、冲突、多版本、设置、主题、间距、长文本 | 代码完成并进入静态构建；运行时验收待模拟器/真机 |
+| P5 | 统一导入/校对、文件/粘贴/备份、BYO、适配帮助、WKWebView 教务直连 | 代码完成并进入静态构建；真实教务与 BYO 联网待验收 |
+| P6 | Keychain、App Group 快照、WidgetKit 两种微件、备份导出 | 代码完成并进入静态构建；Widget 时间线运行时待验收 |
+| P7 | CI（Android + iOS 静态构建）、README/PLAN 更新、Android 回归 | 完成：Android 测试/构建/lint 与 iOS 静态构建；CI 新增 ios job；文档已更新 |
+| 延后 | 考试列表/倒计时/提醒、SwiftData、XCUITest/模拟器运行、AppIcon 资源 | 考试/通知/SwiftData 按用户确认暂缓；图标生成任务被用户暂停，未改资源；运行时测试待 CoreSimulator 修复 |
+
+## 7. 验证命令
 
 ```bash
-./gradlew :shared:assembleSharedReleaseXCFramework
-# 产物：shared/build/XCFrameworks/release/Shared.xcframework
+./gradlew :shared:jvmTest :data:testDebugUnitTest :data:lintDebug :app:lintDebug :app:assembleDebug
+# shared 55 tests / data 12 tests，0 failures；lint 0 errors；Debug APK 通过
+
+./gradlew :shared:linkDebugFrameworkIosSimulatorArm64
+GEM_PATH="$(ruby -e 'puts Gem.user_dir')" ruby iosApp/project.rb
+xcodebuild -project iosApp/CourseTimetable.xcodeproj -scheme CourseApp \
+  -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath /tmp/course-ios-derived \
+  FRAMEWORK_SEARCH_PATHS="$PWD/shared/build/bin/iosSimulatorArm64/debugFramework" \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+  SKIP_SHARED_BUILD=1 ARCHS=arm64 ONLY_ACTIVE_ARCH=YES build
+# ** BUILD SUCCEEDED **（CourseApp.app + CourseWidget.appex）
 ```
 
-Xcode 集成方式：
+## 8. 待补验收与下一步
 
-- App 与 Widget 都以静态 `Shared.xcframework` 链接；Release 使用上面的生成物。
-- 日常调试可在 Xcode Build Phase 调用 Gradle 的 `embedAndSignAppleFrameworkForXcode`，避免手动拷贝；同时提供纯 XCFramework 的 CI 构建路径。
-- 构建脚本固定 `JAVA_HOME`、Gradle 用户目录；Xcode 通过 `Framework Search Paths` / `OTHER_LDFLAGS` 或 SPM binary target 引入。推荐先生成 `.xcodeproj` 并提交，避免要求每位开发者安装 XcodeGen；若采用 XcodeGen，则提交 `project.yml` 并锁定生成器版本。
-
-### 3.5 Android 回归保护
-
-- 迁移 `:shared` 后先跑 Android 全量：`:shared:jvmTest`、`:data:testDebugUnitTest`、`:app:testDebugUnitTest`、`:data:lintDebug`、`:app:lintDebug`、`:app:assembleDebug`。
-- Android 现有 55 项 core + 12 项 data 测试必须在新模块下等价通过；测试名称保持可追踪。
-- 共享配置从 `app/src/main/assets/adapters/` 迁到 `shared` 资源，Android 的 `AdapterConfigSource` 改为从共享资源加载；iOS `Bundle.main` 读取同一份配置，避免两端各改一份。
-
-## 4. SwiftData / KMP 映射表
-
-| KMP 共享类型 | Swift 侧 | SwiftData `@Model` / 存储 | 说明 |
-|---|---|---|---|
-| `Course` | `CourseDTO`（Adapter 映射） | `CourseRecord` | `id: Int64`、`name/teacher/room/note/colorArgb/dayOfWeek/startPeriod/endPeriod/weeks/scheduleType/origin*`；归属 `timetableId` 放到 SwiftData 模型，不塞进共享 `Course` |
-| `TimetableProfile` | `TimetableProfileDTO` | `TimetableVersionRecord` | `id/name/schoolName/semesterName/firstWeekStart/weekStart`；`firstWeekStart` 以 ISO 字符串持久化，映射成 KMP `LocalDate` |
-| `PeriodSchedule` / `PeriodTime` | `PeriodScheduleDTO` | `PeriodScheduleRecord` + `[PeriodTimeRecord]` 关系 | 节次编号从 1 连续；当前作息 id 与当前课表 id 保存在 `AppSettings` |
-| `AppSettings` | `AppSettingsDTO` | `AppSettingsRecord` 或 App Group JSON（当前生效 id、主题、间距、BYO 非敏感配置） | 设置与数据需在一个逻辑写入口协调；API Key 不进 SwiftData |
-| `ImportDraft` / `ImportIssue` / `ImportConfirmation` | `ImportReviewModel` | 不落盘（校对是内存态） | 确认后由 `CourseStore`/`ExamStore` 写入；App 被回收时草稿丢失，语义与 Android 一致 |
-| `Exam`（新增） | `ExamDTO` | `ExamRecord` | 建议字段：`id`、`courseId?`、`name`、`startAt`、`endAt`、`location`、`seat`、`note`、`colorArgb`、`reminderMinutes`、`isEnabled`；无成绩字段 |
-| `ExamDraft`（新增） | `ExamReviewModel` | 校对页内存态 | 与课程共用一次校对确认流程 |
-| `WidgetSnapshot` | 可选：仅供排程测试 | App Group SwiftData store | iOS Widget 直接使用 App Group 中 SwiftData 记录；`ScheduleResolver` / `ExamReminderPolicy` 共享纯函数生成时间线条目 |
-| `Backup`（课程 + 考试） | `BackupDTO` | 文件 JSON | 复用扩展后的 `BackupCodec`；导出/导入往返测试需校验字段一致 |
-
-持久化规则：
-
-- `CourseStore` / `ExamStore` 是唯一写入口，内部用 `ModelContext` 事务；视图、导入、手动编辑、校对确认只能调 Store。
-- 从 `CourseRecord` 映射为 KMP `Course` 后再调用 `WeekSpec`、`WeekCalculator`、`ConflictDetector`、`ImportReviewer`。
-- SwiftData 容器配置（主 App 与 Widget 各建一个）：
-
-```swift
-ModelConfiguration(
-    schema: Schema([CourseRecord.self, TimetableVersionRecord.self,
-                    PeriodScheduleRecord.self, PeriodTimeRecord.self,
-                    ExamRecord.self, AppSettingsRecord.self]),
-    url: groupStoreURL,
-    cloudKitDatabase: .none
-)
-```
-
-- App Group 例：`group.com.enderman112.course`（实际 bundle id / 开发团队需确认）。首次启用 App Group 时，如旧版本已有主 App Documents 中的 store，先做一次迁移/拷贝，避免切到 Group 容器后数据看起来“丢失”。
-- Widget Extension 不持有主 App 的 `ModelContainer` 引用；自己创建容器并只读查询。
-
-## 5. iOS App 目录结构
-
-```text
-iosApp/
-  CourseApp.xcodeproj/                  （或 project.yml + 生成的 xcodeproj）
-  Config/
-    Debug.xcconfig / Release.xcconfig
-    Info.plist
-  CourseApp/
-    App/
-      CourseApp.swift                   @main，ModelContainer 注入
-      DependencyContainer.swift
-      AppRouter.swift
-    Models/
-      SwiftDataModels.swift             @Model 定义（不含 KMP 类型字段）
-      AppGroupStore.swift               容器 URL、首次迁移
-      CourseStore.swift / ExamStore.swift
-      KMPAdapters.swift                 Course/Exam/Period DTO 双向映射
-    Features/
-      Timetable/
-        TimetableView.swift             周/日切换、周次导航、间距菜单
-        WeekGridView.swift              七列同屏、冲突分栏、完整教室/备注卡片
-        DayScheduleView.swift
-        CourseEditorView.swift          新增/编辑/删除、周次、调补课字段、冲突提示
-      Import/
-        ImportHomeView.swift
-        ImportReviewView.swift          校对、逐项编辑/删除、去重/冲突提示、确认落库
-        AdaptationHelpView.swift
-        WebLoginView.swift              WKWebView + 学校入口/导航白名单
-      Exam/
-        ExamListView.swift
-        ExamEditorView.swift
-        ExamCountdownView.swift
-      Settings/
-        SettingsView.swift
-        TimetableVersionsView.swift
-        PeriodSchedulesView.swift
-        ByoConfigView.swift
-        SettingsSupportViews.swift
-    Services/
-      KeychainService.swift
-      ImportService.swift
-      AIService.swift                   URLSession + OpenAI Chat Completions + 严格 JSON Schema
-      ExamReminderScheduler.swift       UNUserNotificationCenter 排期/取消
-      NotificationPermissionService.swift
-      FileService.swift                 fileImporter / fileExporter
-      WidgetSyncService.swift           WidgetCenter.shared.reloadAllTimelines()
-    Resources/
-      Assets.xcassets
-  WidgetExtension/
-    WidgetBundle.swift
-    NowNextWidget.swift
-    WeekGridWidget.swift
-    ExamWidget.swift
-    TimelineProviders.swift
-    WidgetModelContainer.swift
-  Tests/
-    SharedSmokeTests.swift              KMP 周次/冲突/导入映射
-    ImportReviewStoreTests.swift        确认前不写 SwiftData
-    ByoFallbackTests.swift
-    ExamReminderTests.swift
-    WidgetContainerTests.swift          App Group 容器创建/查询
-    BackupRoundTripTests.swift          JSON 导出/导入课程+考试
-```
-
-所有 View 通过轻量 Swift Adapter/Repository 间接调用 KMP；不允许 View 直接 `import Shared` 后散落调用。
-
-## 6. 功能对齐矩阵
-
-| 能力 | Android 现状 | iOS 实现方案 | 共享逻辑 | 阶段 |
-|---|---|---|---|---|
-| 周/日视图 | 有，七列同屏，三档间距 | SwiftUI `LazyVGrid`/自定义 Grid，固定头部，横向等分 7 列；紧凑档一屏 12 节 | 周次、排序、冲突 | P2/P3 |
-| 课程卡片 | 教室/备注完整显示，自动高度，教师可省略 | SwiftUI 卡片同样自适应高度、完整 `@room` 与 note，长标题缩放；可后续加独立详情页 | DTO | P3 |
-| 新增/编辑/删除课程 | 有 | `CourseEditorView` + `CourseStore` | 周次解析、冲突检测 | P3 |
-| 拖拽改课与冲突 | 长按拖动，弹冲突确认 | SwiftUI 长按拖拽/`DropDelegate`；冲突弹窗复用 `ConflictDetector` 结果 | 冲突检测 | P3 |
-| 调课/补课基础字段 | 有 | 表单映射 `scheduleType` + `origin*` | 模型/校验 | P3 |
-| 多课表版本 | 有，含 schoolName | `TimetableVersionsView` + `TimetableVersionRecord`；新建空白/复制当前（事务深拷贝）/编辑/切换/删除；删除当前选择相邻版本 | `SettingsVersions` 规则移植到共享层并用 JVM + iOS 测试 | P2/P4 |
-| 多作息版本 | 有，节数约束 | `PeriodSchedulesView`；编辑当前/新建/复制/切换/删除时若当前课表 `max endPeriod` 超限则拒绝；编号规范化 | `SettingsVersions` | P2/P4 |
-| 学校名称 | 适配器解析后回填，可编辑，首页显示 | 共享 `ZfTimetableParser` 产出 `institutionName`；确认导入成功后回填当前版本；版本编辑页可改；首页复用同一标题逻辑（Swift 仅展示） | parser + `SettingsVersions` | P1/P3 |
-| 节次作息/周起始日/主题/间距 | 有 | SwiftUI 设置页；主题 `ColorScheme` 偏好；间距枚举 `TimetableSpacing` | settings 模型 | P4 |
-| 统一导入校对 | 有，预览不落库 | 所有入口生成 `ImportDraft` → `ImportReviewView`（课程+考试）；确认后 `CourseStore`/`ExamStore` 事务写入；无效/重复/冲突展示和逐项编辑 | `ImportReviewer` / `ImportCoordinator` | P5 |
-| 教务适配器/直连 | 正方教务；WebVPN→业务直通车选择页；HTTP 白名单 | `WKWebView` + 适配器 JSON；`WKNavigationDelegate` 限制 scheme/白名单；`NSAppTransportSecurity` 仅对允许 HTTP 的校内域名开例外；同窗口处理 target=_blank/window.open、视口修复、hash 一次性自动跳转、会话过期不循环 | 解析器/config、sanitizer | P5 |
-| 文件导入/粘贴 | 有 | `fileImporter` 读 HTML/文本备份；粘贴板文本；解析后进入同一校对页 | `CourseLineParser`、`ZfTimetableParser` | P5 |
-| BYO API | DeepSeek 默认 / 自定义 OpenAI 兼容；Keystore；文本/截图；失败回退 | `SecureField` + Keychain（kSecClassGenericPassword, `.whenUnlocked`）；`URLSession` 调 Chat Completions；严格 JSON Schema 输出 `{courses, exams}`；只发脱敏后可见表格文本或一张用户选择截图；错误立即回退手动编辑、可重试 | `ByoModels` / prompt / result parser / fallback flow | P4/P5 |
-| 适配帮助 | 有 | 生成脱敏 HTML/截图/系统类型/说明，调用系统分享提交；不保存敏感信息 | `AdaptationReportBuilder`、sanitizer | P5 |
-| JSON 导出/导入 | 当前课表备份（课程） | `fileExporter`/`fileImporter`；共享 `BackupCodec` 扩展为课程 + 考试；导入同样走校对页；往返测试 | `BackupCodec` | P4/P6 |
-| 考试列表/编辑/倒计时 | 尚无 | `ExamListView`（按日期分组、倒计时）、`ExamEditorView`（名称/关联课程/起止时间/地点/座位/备注/提醒）；SwiftData `ExamRecord` | 新增 `Exam`、时间/提醒规则 | P6 |
-| 考试本地通知 | 尚无 | `UNUserNotificationCenter` 按考试开始前偏移排期；编辑/删除/完成/考试过去时取消旧通知并重排；权限被拒时在 UI 明示，不影响数据 | `ExamReminderPolicy` 纯逻辑 | P6 |
-| 课表/考试小组件 | 现在/下一节、整周课表 | WidgetKit：现在/下一节、整周课表、考试小组件；主 App 与 Widget 共用 App Group SwiftData store；Timeline 以课程起止、午夜、考试开始/提醒点为 entry，覆盖离线与 App 被杀；设置提供“显示下一场考试”开关（默认开） | `ScheduleResolver`、`ExamReminderPolicy` | P7 |
-
-## 7. 关键数据与接口设计（草案）
-
-### 7.1 共享新增接口
-
-```kotlin
-// shared commonMain 新增/扩展
-@Serializable data class Exam(
-    val id: Long = 0,
-    val courseId: Long? = null,
-    val name: String,
-    val startAtEpochMs: Long,
-    val endAtEpochMs: Long,
-    val location: String = "",
-    val seat: String = "",
-    val note: String = "",
-    val colorArgb: Long,
-    val reminderMinutes: Int = 30,
-    val reminderEnabled: Boolean = true,
-)
-
-@Serializable data class ExamDraft(
-    val exam: Exam,
-    val sourceLabel: String,
-    val institutionName: String = "",
-)
-
-// ImportDraft 扩展 exams: List<ExamDraft> = emptyList()
-// Backup 扩展 exams: List<Exam> = emptyList()
-// ByoImportRequest/Result 扩展 exams 解析
-// ScheduleResolver / ExamReminderPolicy: 纯函数生成 widget 条目与通知时间
-```
-
-实际字段在实现前与用户确认；默认假设“考试不涉及成绩查询”，提醒偏移支持多选（如 10/30/60 分钟/1 天）。
-
-### 7.2 iOS 核心接口
-
-```swift
-protocol CourseStore {
-    func courses(for timetableID: Int64) throws -> [CourseDTO]
-    func save(_ course: CourseDTO, timetableID: Int64) throws
-    func delete(id: Int64) throws
-    func replace(with courses: [CourseDTO], timetableID: Int64) throws
-    func copyCourses(from: Int64, to: Int64) throws
-}
-
-final class KeychainService {
-    func saveAPIKey(_ key: String, account: String) throws
-    func retrieveAPIKey(account: String) throws -> String?
-    func deleteAPIKey(account: String) throws
-}
-
-protocol ExamReminderScheduling {
-    func reschedule(exams: [ExamDTO]) async throws
-    func cancelAll() async
-}
-```
-
-- Keychain：`kSecAttrAccessibleAfterFirstUnlock` 或 `.whenUnlocked`？按需求固定为 **`.whenUnlocked`**；后台小组件不需要读取 API Key。
-- BYO 截图只允许 `PhotosPicker` 选择 1 张；不保存原图到相册/日志。
-- 学校入口配置：复用 `huznu_zf.json`，字段与 Android 保持一致；`academicEntryUrl` 仍为 `https://mh.huznu.edu.cn/application-center`。iOS 端 ATS 例外仅对 `huznu.edu.cn` 子域开明文，其他保持 HTTPS。
-
-## 8. 分阶段任务与验收
-
-| 阶段 | 内容 | 验收 |
-|---|---|---|
-| P0 工具链与工程骨架 | 修复 CoreSimulator/`simctl`；确定 Xcode/Swift/Kotlin 兼容版本；创建/生成 Xcode 工程与 Scheme；配置 App Group entitlement、Bundle ID 占位 | `xcodebuild -showsdks`、`simctl list` 正常；空 SwiftUI App 能在 iOS 18+ 模拟器编译运行 |
-| P1 共享层 KMP 化 | `core` → `shared`（或保留模块名备选），`commonMain/jvmMain/iosMain`；`java.time` → `kotlinx-datetime`，Jsoup → Ksoup；迁移适配器资源；导出 `Shared.xcframework` | Android 全量测试/lint/build 仍绿；`:shared:iosSimulatorArm64Test` 通过；XCFramework 可被 Swift 空工程 import 并完成冒烟调用 |
-| P2 SwiftData 与适配层 | `CourseRecord`、`TimetableVersionRecord`、`PeriodScheduleRecord`、`ExamRecord`、`AppSettingsRecord`；Store；App Group 容器；KMP DTO 映射；首次容器迁移 | SwiftData 单测/Store 测试通过（含确认前不写库）；Widget 容器可创建与查询 |
-| P3 课表与编辑器 UI | 周/日视图、七列同屏、三档间距、完整教室/备注卡片与长标题、周次导航、课程编辑器、拖拽/冲突弹窗、调课/补课 | 模拟器可完成手动增删改、拖拽冲突、周次与学校名称展示；Swift 冒烟测试通过 |
-| P4 多版本与设置 | 课表版本、作息版本、学校名称、节次、周起始日、主题、间距、备份导出/导入课程（后续扩展考试） | 共享版本规则测试在 iOS 侧通过；模拟器可新建/复制/切换/删除版本并保持课程隔离 |
-| P5 导入与 BYO | 导入入口、校对页、适配器 WKWebView、文件/粘贴、BYO（Keychain + URLSession + 严格 JSON Schema + 失败回退）、适配帮助 | 预览确认前不写库、确认后写入；BYO 失败回退手动编辑测试；模拟器验证无凭据发送（请求体测试） |
-| P6 考试与通知 | 考试列表、编辑、倒计时、Exam 导入、JSON 备份课程+考试、`UNUserNotificationCenter` 排期/取消 | 考试通知排期/取消测试；JSON 往返一致；模拟器手动创建考试并收到/取消本地通知（需权限） |
-| P7 WidgetKit | 三种小组件（现在/下一节、整周课表、考试）与时间线；App Group ModelContainer；显示下一场考试开关 | Widget 可在模拟器添加；断网/杀 App 仍读本地；容器查询测试通过；深色/浅色与紧凑档检查 |
-| P8 CI 与发布 | GitHub Actions macOS 工作流（XCFramework + xcodebuild test/build）、文档、已知限制、交付清单 | Android CI 不回归；iOS 模拟器 build/test 全绿；README 与计划状态更新 |
-
-## 9. 测试清单
-
-共享逻辑（`shared/commonTest`，JVM 与 iOS 模拟器目标都跑）：
-
-- 周次解析与单双周（原 `WeekSpecTest`）
-- 周次计算与周起始日（原 `WeekCalculatorTest`）
-- 冲突检测（原 `ConflictDetectorTest`）
-- 导入预览不落库、确认写入、无效项跳过、提交复校（原 `ImportPreviewTest`，确认回调改成跨平台接口）
-- 正方解析器学校名称、课节、周次、表格/列表夹具（原 `ZfTimetableParserTest`）
-- 设置版本规则与学校名称（原 `SettingsVersionsTest`）
-- 可见文本脱敏与 BYO 回退流程（原 `VisibleTextSanitizerTest`、`ByoImportFlowTest`）
-- 新增：Exam 提醒时间计算、备份课程+考试往返、BYO JSON Schema 解析
-
-Swift 侧（XCTest / Swift Testing）：
-
-- KMP 调用冒烟：周次判断、冲突检测、`Course`/`Exam` DTO 映射
-- 校对页确认前不写入 SwiftData；确认后课程/考试正确入库
-- BYO 失败（无 Key、网络错误、空结果）回退手动编辑
-- 考试通知排期、编辑重排、删除取消
-- Widget 读取 App Group SwiftData store：容器可创建、可查询、无数据不崩溃
-- JSON 导出/导入（课程 + 考试）往返一致
-- 设置/版本 UI 单元测试按需要追加，不把 UI 逻辑塞进 View
-
-## 10. 明确的前置阻塞与确认点
-
-1. **CoreSimulator 损坏**：当前 `xcrun simctl` 无法运行且无模拟器 runtime。需要先修复/重装 Xcode 或 Command Line Tools 以得到可用模拟器；否则只能做到编译 `XCFramework` 与 `xcodebuild build`，无法完成运行/Widget 验收。
-2. **Kotlin 2.5.0 + Xcode 27.3 兼容性**：实施前先用 Kotlin/Native 编译一个空 iOS target 验证；若 Kotlin 2.5.0 不支持该 Xcode/iOS SDK，需要先确定升级 Kotlin 或降级 Xcode 的方案。
-3. **Apple 开发者签名与 App Group**：真机/部分模拟器功能依赖可用的 Team、Bundle ID 与 App Group entitlement；需要用户提供/在 Xcode 中选择自己的 Team。计划中用占位 `com.enderman112.course` 与 `group.com.enderman112.course`。
-4. **模块命名**：是否接受把 `core/` 迁移为 `shared/` 并改 Gradle 模块名 `:shared`（Android 代码包名不变），还是保留 `:core` 只导出 `Shared.xcframework`。
-5. **考试字段与提醒默认值**：当前计划假设考试字段为名称、关联课程、开始/结束时间、地点、座位、备注、颜色、提醒开关/提前分钟；不包含成绩、考场照片等。若需要多个提醒偏移或考试地点/座位展示细节，请在确认时补充。
-6. **首期范围**：按用户要求先复刻 Android 全部可用功能并新增考试；如果希望先做“能编译运行的最小 iOS MVP”，可在确认时缩小到课表 + 导入校对 + 小组件，考试与 BYO 放后续阶段（当前计划全部包含，按阶段交付）。
-7. **真实教务账号验证**：iOS 端 WebView 登录同样不使用自动化账号；真实登录后的业务直通车/教务选择页与课表读取需用户在模拟器/真机手工确认，不收集凭据。
-8. **CI macOS Runner**：GitHub Actions 是否能提供 Xcode 27.3 / iOS 18+ runtime 需在 P0 确认；不足时用固定版本 Xcode 或 self-hosted runner，Android CI 保持现有 ubuntu 流程。
-
-## 11. 交付边界（确认后实施）
-
-- 所有 UI 用 SwiftUI 原生；不引入 Compose Multiplatform。
-- `shared` 只放共享纯逻辑与端口，不依赖 Android/iOS SDK；Swift 侧不复制周次/冲突/解析/校对规则。
-- 任何导入结果（课程或考试）都先进入统一校对页，确认前不写 SwiftData。
-- API Key 仅存 Keychain (`kSecClassGenericPassword`, `.whenUnlocked`)；不进入 SwiftData、备份、小组件快照或日志。
-- 小组件时间线以本地数据变化点生成，断网/App 被杀后仍能读取 App Group 本地数据；不依赖联网刷新作为正确性链路。
-- 每个阶段交付：实现、可运行构建/测试、文档更新、已知限制/阻塞说明；不得声称未执行的 iOS 构建/测试已通过。
-
----
-
-**等待确认**：确认以上方案（尤其第 10 节 1-6 项）后，按 P0 → P8 实施，并在每个阶段给出可复现的构建与测试结果。
+1. 修复 CoreSimulator/`simctl` 后，用 Xcode 模拟器安装运行 `CourseApp`，验证两个 Widget 添加/刷新、App Group 读写、三档间距、拖拽、多版本、校对页交互、文件选择、BYO 连接失败回退和 JSON 备份导入导出。
+2. 在真实设备选择自己的 Team 与唯一 bundle/App Group；真机验证教务 WebVPN 登录 → 工作台 → 业务直通车 → 师院教务管理系统 → 课表读取/解析 → 校对 → 确认；全程不采集或记录账号、Cookie、完整会话 URL。
+3. 补 XCTest（SettingsVersions、备份、BYO 回退、Schema 编解码）和 XCUITest；CI 的 ios job 增加 test（需先确保 runner 上有可用模拟器 runtime）。
+4. 同步完善 iOS UI 细节与无障碍；添加 AppIcon 资源目录并接入 `project.rb`。
+5. 下一版再评估考试/倒计时/本地通知与 SwiftData 双容器方案，以及包含版本与作息的完整 JSON 备份格式。

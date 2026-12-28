@@ -29,6 +29,7 @@ import com.enderman112.course.core.settings.AppSettings
 import com.enderman112.course.core.settings.SettingsRepository
 import com.enderman112.course.core.settings.SettingsVersions
 import com.enderman112.course.core.settings.ThemeMode
+import com.enderman112.course.core.settings.parseTimetableDate
 import com.enderman112.course.core.settings.normalizeDateInput
 import com.enderman112.course.core.settings.TimetableSpacing
 import com.enderman112.course.core.zf.ZfAdapterConfig
@@ -48,10 +49,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
+import kotlinx.datetime.LocalDate
 import javax.inject.Inject
 
 data class PendingMove(
@@ -534,9 +534,7 @@ class AppViewModel @Inject constructor(
     }
 
     fun updateFirstWeekStart(raw: String) {
-        val date = try {
-            LocalDate.parse(normalizeDateInput(raw))
-        } catch (_: DateTimeParseException) {
+        val date = parseTimetableDate(raw) ?: run {
             _message.value = "第一周起始日格式应为 yyyy-MM-dd"
             return
         }
@@ -871,11 +869,9 @@ class AppViewModel @Inject constructor(
         refreshWidgetQuietly()
     }
 
-    private fun parseDateOrThrow(raw: String): LocalDate = try {
-        LocalDate.parse(normalizeDateInput(raw))
-    } catch (_: DateTimeParseException) {
-        throw IllegalArgumentException("第一周起始日格式应为 yyyy-MM-dd")
-    }
+    private fun parseDateOrThrow(raw: String): LocalDate =
+        parseTimetableDate(raw)
+            ?: throw IllegalArgumentException("第一周起始日格式应为 yyyy-MM-dd")
 
     private fun requireCoursesFit(courses: List<Course>, periodCount: Int) {
         val tooLong = courses.filter { it.endPeriod > periodCount }.maxByOrNull { it.endPeriod } ?: return

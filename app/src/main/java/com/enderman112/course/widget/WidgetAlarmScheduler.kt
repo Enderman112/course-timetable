@@ -6,7 +6,11 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import com.enderman112.course.core.widget.ScheduleResolver
-import java.time.LocalDateTime
+import com.enderman112.course.util.toJavaLocalDateTime
+import com.enderman112.course.util.toKLocalDateTime
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.atTime
+import kotlinx.datetime.plus
 import java.time.ZoneId
 
 object WidgetAlarmScheduler {
@@ -15,9 +19,10 @@ object WidgetAlarmScheduler {
     fun schedule(context: Context) {
         val manager = context.getSystemService(AlarmManager::class.java) ?: return
         val snapshot = WidgetSnapshotStore.load(context)
-        val now = LocalDateTime.now()
-        val next = snapshot?.let { ScheduleResolver.nextUpdateAt(it, now) } ?: now.toLocalDate().plusDays(1).atStartOfDay()
-        var triggerAt = next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val now = java.time.LocalDateTime.now().toKLocalDateTime()
+        val next = snapshot?.let { ScheduleResolver.nextUpdateAt(it, now) }
+            ?: now.date.plus(1, DateTimeUnit.DAY).atTime(0, 0)
+        var triggerAt = next.toJavaLocalDateTime().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         if (triggerAt <= System.currentTimeMillis()) triggerAt += 1_000L
 
         val pendingIntent = PendingIntent.getBroadcast(

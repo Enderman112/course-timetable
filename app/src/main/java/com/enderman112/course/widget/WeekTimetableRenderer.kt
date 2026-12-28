@@ -12,6 +12,8 @@ import com.enderman112.course.core.model.WeekCalculator
 import com.enderman112.course.core.model.WeekSpec
 import com.enderman112.course.core.model.weekdayLabel
 import com.enderman112.course.core.widget.WidgetSnapshot
+import com.enderman112.course.util.toKLocalDate
+import kotlinx.datetime.LocalDate as KLocalDate
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -129,8 +131,8 @@ object WeekTimetableRenderer {
 
     private fun parseWeek(snapshot: WidgetSnapshot, today: LocalDate): Int? =
         runCatching {
-            val first = LocalDate.parse(snapshot.firstWeekStart)
-            WeekCalculator.weekForDate(today, first, snapshot.weekStart)
+            val first = KLocalDate.parse(snapshot.firstWeekStart)
+            WeekCalculator.weekForDate(today.toKLocalDate(), first, snapshot.weekStart)
         }.getOrNull()?.takeIf { it in 1..60 }
 
     private fun courseCellColor(course: Course): Int {

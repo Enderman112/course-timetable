@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Course"
-include(":core", ":data", ":app")
+include(":shared", ":data", ":app")

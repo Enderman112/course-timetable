@@ -12,6 +12,11 @@ import com.enderman112.course.core.model.weekdayLabel
 import com.enderman112.course.core.widget.ScheduledClass
 import com.enderman112.course.core.widget.ScheduleResolver
 import com.enderman112.course.core.widget.WidgetSnapshot
+import com.enderman112.course.util.toJavaLocalDateTime
+import com.enderman112.course.util.toKLocalDateTime
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.plus
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -59,19 +64,20 @@ object WidgetUpdater {
             views.setTextViewText(R.id.widget_current, "暂无课程")
             views.setTextViewText(R.id.widget_next, "打开 App 完成课表同步")
         } else {
-            val state = ScheduleResolver.resolve(snapshot, now)
+            val nowK = now.toKLocalDateTime()
+            val state = ScheduleResolver.resolve(snapshot, nowK)
             val semester = snapshot.semesterName.ifBlank { "我的课表" }
             views.setTextViewText(
                 R.id.widget_header,
                 if (state.week != null) "$semester · 第${state.week}周" else semester,
             )
-            views.setTextViewText(R.id.widget_current, formatCurrent(state.current, now.toLocalDate()))
-            views.setTextViewText(R.id.widget_next, formatNext(state.next, now.toLocalDate()))
+            views.setTextViewText(R.id.widget_current, formatCurrent(state.current, nowK.date))
+            views.setTextViewText(R.id.widget_next, formatNext(state.next, nowK.date))
         }
         return views
     }
 
-    private fun formatCurrent(current: List<ScheduledClass>, today: LocalDate): String {
+    private fun formatCurrent(current: List<ScheduledClass>, today: kotlinx.datetime.LocalDate): String {
         if (current.isEmpty()) return "暂无课程"
         val first = current.first()
         val suffix = if (current.size > 1) " 等${current.size}门" else ""
@@ -88,7 +94,7 @@ object WidgetUpdater {
         }
     }
 
-    private fun formatNext(next: List<ScheduledClass>?, today: LocalDate): String {
+    private fun formatNext(next: List<ScheduledClass>?, today: kotlinx.datetime.LocalDate): String {
         if (next.isNullOrEmpty()) return "暂无后续课程"
         val first = next.first()
         val names = next.joinToString(" / ") { it.course.name }
@@ -107,11 +113,11 @@ object WidgetUpdater {
     }
 
     private fun timeRange(item: ScheduledClass): String =
-        "${item.start.format(timeFormatter)}–${item.end.format(timeFormatter)}"
+        "${item.start.toJavaLocalDateTime().format(timeFormatter)}–${item.end.toJavaLocalDateTime().format(timeFormatter)}"
 
-    private fun dayPrefix(date: LocalDate, today: LocalDate): String = when (date) {
+    private fun dayPrefix(date: kotlinx.datetime.LocalDate, today: kotlinx.datetime.LocalDate): String = when (date) {
         today -> "今天"
-        today.plusDays(1) -> "明天"
-        else -> weekdayLabel(date.dayOfWeek.value)
+        today.plus(1, DateTimeUnit.DAY) -> "明天"
+        else -> weekdayLabel(date.dayOfWeek.isoDayNumber)
     }
 }

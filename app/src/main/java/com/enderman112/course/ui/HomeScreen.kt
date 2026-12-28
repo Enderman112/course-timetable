@@ -92,6 +92,9 @@ import com.enderman112.course.core.model.WeekSpec
 import com.enderman112.course.core.model.weekdayLabel
 import com.enderman112.course.core.settings.AppSettings
 import com.enderman112.course.core.settings.TimetableSpacing
+import com.enderman112.course.util.toJavaLocalDate
+import com.enderman112.course.util.toJavaLocalTime
+import com.enderman112.course.util.toKLocalDate
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -120,7 +123,7 @@ fun HomeScreen(
     }
     val today = now.toLocalDate()
     val currentWeek = remember(today, settings.firstWeekStart, settings.weekStart) {
-        WeekCalculator.weekForDate(today, settings.firstWeekStart, settings.weekStart).coerceIn(1, 60)
+        WeekCalculator.weekForDate(today.toKLocalDate(), settings.firstWeekStart, settings.weekStart).coerceIn(1, 60)
     }
     var viewMode by rememberSaveable { mutableStateOf("week") }
     var selectedWeek by rememberSaveable { mutableStateOf(currentWeek) }
@@ -133,6 +136,7 @@ fun HomeScreen(
 
     val weekDates = remember(selectedWeek, settings.firstWeekStart, settings.weekStart) {
         WeekCalculator.weekDates(selectedWeek, settings.firstWeekStart, settings.weekStart)
+            .map { it.toJavaLocalDate() }
     }
     val activeCourses = remember(courses, selectedWeek) {
         courses.filter { course -> runCatching { WeekSpec.parse(course.weeks).contains(selectedWeek) }.getOrDefault(false) }
@@ -1339,7 +1343,7 @@ private fun courseTimeRange(periods: List<PeriodTime>, startPeriod: Int, endPeri
     val start = periods.firstOrNull { it.period == startPeriod } ?: return null
     val end = periods.firstOrNull { it.period == endPeriod } ?: return null
     if (!start.valid() || !end.valid()) return null
-    return start.start to end.end
+    return start.start.toJavaLocalTime() to end.end.toJavaLocalTime()
 }
 
 private fun formatCourseWeeks(raw: String): String = runCatching { WeekSpec.parse(raw).canonical() }.getOrElse { raw }

@@ -6,14 +6,14 @@ import com.enderman112.course.core.settings.AppSettings
 import com.enderman112.course.core.settings.SettingsVersions
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class SettingsVersionsTest {
-    private val monday = LocalDate.of(2026, 9, 7)
+    private val monday = LocalDate(2026, 9, 7)
 
     @Test
     fun `timetable profiles keep independent settings and switch active id`() {
@@ -23,7 +23,7 @@ class SettingsVersionsTest {
             id = 101L,
             name = "  大二上  ",
             semesterName = " 2027 春 ",
-            firstWeekStart = LocalDate.of(2027, 2, 22),
+            firstWeekStart = LocalDate(2027, 2, 22),
             weekStart = 7,
             activate = false,
         )
@@ -41,7 +41,7 @@ class SettingsVersionsTest {
             id = 101L,
             name = "大二下",
             semesterName = "2027 秋",
-            firstWeekStart = LocalDate.of(2027, 9, 6),
+            firstWeekStart = LocalDate(2027, 9, 6),
             weekStart = 1,
         )
         assertEquals("大二下", edited.activeTimetable.name)
@@ -146,7 +146,7 @@ class SettingsVersionsTest {
                 id = 101L,
                 name = "第二版",
                 semesterName = "2027 春",
-                firstWeekStart = LocalDate.of(2027, 2, 22),
+                firstWeekStart = LocalDate(2027, 2, 22),
                 weekStart = 2,
             ),
             id = 201L,
