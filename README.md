@@ -6,7 +6,7 @@
 
 一个纯净、离线优先、导入可靠的 Android + iOS 课表 App。支持周/日视图、手动增删改、拖拽调课与冲突提示、统一预览校对流程、正方教务适配、BYO API 识别、本地 JSON 备份、多套课表版本与多套作息版本（新建、复制、编辑、切换、删除），以及只读本地快照的桌面小组件。每个课表版本可保存学校名称并在首页标题展示；Android 支持从 GitHub Release 应用内检查、下载并验证更新包。核心模型、周次、冲突、导入校对、解析与设置版本规则统一放在 KMP `shared` 模块，由 Android 和 iOS 共同使用。
 
-> **当前验证状态**：KMP `:shared` 的 55 项 JVM 单测、`:data` 的 12 项 Android 单测、`:app` 的 9 项更新检查/下载/校验单测通过，Android Debug/Release APK 构建与 `:data:lintDebug`、`:app:lintDebug`（0 errors）通过；iOS `CourseApp` + `CourseWidget` 已在 Xcode 27.3 / iOS Simulator SDK 27.3（arm64）下完成静态编译与链接（`BUILD SUCCEEDED`）。**Android 17（API 37）模拟器**已人工验收周/日视图、课程增删改、时间/拖拽冲突、三档间距与七列同屏、长教室/长备注完整显示、多课表与多作息版本、学校名称、导入预览/确认、主题、教务 WebView 门户/登录/EnUES 自动跳转、校内 HTTP 白名单与两种桌面小组件；应用内更新检查/下载/哈希校验已有 9 项 app 单测，完整安装交接由用户自测。**iOS 端**实现了 SwiftUI 课表/日视图、课程编辑、统一导入校对、文件/粘贴/BYO/教务 WebView、多课表与多作息、JSON 备份、Keychain、适配帮助、App Group 快照和“现在/下一节”+“整周课表”WidgetKit 扩展；Android 与 iOS 均已接入 Flat B 应用图标。源码仓库、应用内更新源与发布产物现已统一为公开仓库 `Enderman112/course-timetable`；`v1.0.2` 发布已撤回，当前最新公开 Release 为 `v1.0.1`。本机 CoreSimulator 工具损坏，尚未做 iOS 运行时/真机验收，也尚未完成真实教务账号登录后的课表读取验收。[已知限制](#已知限制)列出了当前边界。
+> **当前验证状态**：KMP `:shared` 的 55 项 JVM 单测、`:data` 的 12 项 Android 单测、`:app` 的 9 项更新检查/下载/校验单测通过，Android Debug/Release APK 构建与 `:data:lintDebug`、`:app:lintDebug`（0 errors）通过；iOS `CourseApp` + `CourseWidget` 已在 Xcode 27.3 / iOS Simulator SDK 27.3（arm64）下完成静态编译与链接（`BUILD SUCCEEDED`），并在 iPhone 18 Pro 模拟器上完成安装、启动、真实教务账号登录与课表导入验证。**Android 17（API 37）模拟器**已人工验收周/日视图、课程增删改、时间/拖拽冲突、三档间距与七列同屏、长教室/长备注完整显示、多课表与多作息版本、学校名称、导入预览/确认、主题、教务 WebView 门户/登录/EnUES 自动跳转、校内 HTTP 白名单与两种桌面小组件；应用内更新检查/下载/哈希校验已有 9 项 app 单测，完整安装交接由用户自测。**iOS 端**实现了 SwiftUI 课表/日视图、课程编辑、统一导入校对、文件/粘贴/BYO/教务 WebView、多课表与多作息、JSON 备份、Keychain、适配帮助、App Group 快照和“现在/下一节”+“整周课表”WidgetKit 扩展；Android 与 iOS 均已接入 Flat B 应用图标。源码仓库、应用内更新源与发布产物现已统一为公开仓库 `Enderman112/course-timetable`；`v1.0.2` 短暂发布后已撤回，当前版本 `1.0.3`（Android versionCode 4 / iOS build 4）为最新公开 Release。iOS 真机签名、XCUITest 与其余 iOS 导入路径仍待验收。[已知限制](#已知限制)列出了当前边界。
 
 ## 功能
 
@@ -338,7 +338,7 @@ WidgetSnapshotSyncer.syncNow → 快照落盘 + 更新小组件 + 重排本地�
 - macOS (arm64)，OpenJDK `17.0.21.1`，Gradle `9.9.4`，Android Gradle Plugin `9.5.3`，Kotlin `2.5.0`，KSP `2.3.16`（2026-12-28 升级并复验）。
 - Android SDK Platform `37`（`compileSdk = 37`，`targetSdk = 37`，`minSdk = 26`）。
 - 依赖版本见 `gradle/libs.versions.toml`：Compose BOM `2025.12.01`、Material 3、Room `2.8.3`、DataStore `1.1.7`、Hilt `2.61`、OkHttp `5.1.0`、Kotlinx Serialization `1.9.0`、`kotlinx-datetime 0.9.1`、Ksoup `0.2.6` 等；`shared` 声明 `jvm()`、`iosArm64()`、`iosSimulatorArm64()`。JVM 测试通过 `kotlin("test")` + JUnit。Android 小组件使用原生 AppWidget/RemoteViews；iOS 小组件使用 WidgetKit。
-- iOS 已验证环境：macOS (arm64)、Xcode `27.3`、Swift `6.4.4`、iOS Simulator SDK `27.3`、OpenJDK `17.0.21.1`、Kotlin/Native `2.5.0`、`xcodeproj` gem `1.28.1`。iOS deployment target 为 `18.0`；工程未启用签名（模拟器/CI 静态构建可用，真机运行需在 Xcode 选择自己的 Team 与 bundle id）。本机 CoreSimulator 的 `simctl` 可执行文件缺失，因此本机只能完成 `xcodebuild` 静态编译链接，未启动模拟器或跑 XCUITest；CI 的 macOS job 会做同样的 `xcodebuild` 构建。
+- iOS 已验证环境：macOS (arm64)、Xcode `27.3`、Swift `6.4.4`、iOS Simulator SDK `27.3`、OpenJDK `17.0.21.1`、Kotlin/Native `2.5.0`、`xcodeproj` gem `1.28.1`。iOS deployment target 为 `18.0`；工程未启用签名（模拟器/CI 构建可用，真机运行需在 Xcode 选择自己的 Team 与 bundle id）。本机 iPhone 18 Pro 模拟器（iOS 27.3）已安装启动并通过真实教务登录导入验证；CI 的 macOS job 仍只做 `xcodebuild` 构建，不运行 XCUITest。
 
 在项目根目录：
 
@@ -448,12 +448,12 @@ GitHub Actions 工作流位于 `.github/workflows/android.yml`（名称已改为
 - **周视图卡片高度**：课程卡片的教室与备注不截断，卡片高度随内容增长；普通课程可完整显示，但同一格多门冲突课被分到很窄的列时，长文本会频繁换行、卡片会变得很高，极端情况下可能超出原本的节次高度并覆盖下方课程。需要稳定网格时可缩短备注、使用日视图或后续加入详情页/最大高度展开策略。
 - **导入草稿只在内存**：App 进程被系统回收后，未确认的校对草稿会丢失，需要重新导入；已确认的课程不受影响。
 - **主题与界面**：使用单一 Material 3 配色体系，未提供多套皮肤或字体大小设置。
-- **iOS 尚未运行时验收**：本机 CoreSimulator/`simctl` 损坏（系统私有框架中缺少 `simctl`），没有可用 simulator device/runtime，因此 iOS 交付只完成 Kotlin/Native framework 构建、`xcodebuild` 对 `CourseApp` + `CourseWidget`（arm64 模拟器）的静态编译与链接，未安装到模拟器、未点按界面、未跑 XCUITest/真机；Swift 数据直接以 App Group JSON 文件保存（未用 SwiftData，原因是避免主 App/扩展双容器同步复杂度），与 Android 的 Room/DataStore 不共享数据文件。iOS 当前不包含考试/倒计时/本地通知，按用户确认暂缓；适配器只有湖州师范大学，BYO 真实联网与照片识别未验收。`iosApp/CourseTimetable.xcodeproj` 由 `iosApp/project.rb` 生成，修改工程配置后需重新生成并提交。先看 [iosApp/README.md](iosApp/README.md) 的构建步骤与限制。
-- **应用内更新范围（Android）**：只检查 GitHub Release API（公开源码仓库 `Enderman112/course-timetable`）并只安装其中的正式 Release 中带 SHA-256 校验值的 APK；忽略 draft 与 pre-release。更新依赖系统安装器，用户会看到系统确认页面；需要允许当前 App 安装未知应用。GitHub API 未认证调用受 IP 限额影响，失败不会打断 App 启动或影响手动使用；只覆盖 Debug / Release 中 versionCode 更高的版本。iOS 不提供应用内下载安装，需通过源码 / TestFlight / App Store 更新。下载与校验逻辑已有 9 项 app 单测；完整安装流程依赖 Android 系统 UI，按用户要求由用户自行在真机/模拟器测试。**发布说明**：1.0.1 及更早版本内置的就是本仓库的更新地址，仓库恢复公开后可正常发现后续更高版本的正式 Release；`v1.0.2` 发布已撤回，之前安装过临时镜像 1.0.2 测试包的用户需手动安装下一次公开版本。
+- **iOS 验收范围**：iOS 1.0.3 已在 iPhone 18 Pro 模拟器（iOS 27.3）完成安装、启动，以及真实教务账号从 WebVPN 登录 → 自动进入业务直通车 → 打开教务系统 → 课表导入成功的验证。仍未完成 XCUITest、真机签名运行，以及 iOS 文件/粘贴/BYO/截图导入、Widget 时间线、App Group 读写等运行时路径的逐项验收；Swift 数据直接以 App Group JSON 文件保存（未用 SwiftData，原因是避免主 App/扩展双容器同步复杂度），与 Android 的 Room/DataStore 不共享数据文件。iOS 当前不包含考试/倒计时/本地通知，按用户确认暂缓；适配器只有湖州师范大学，BYO 真实联网与照片识别未验收。`iosApp/CourseTimetable.xcodeproj` 由 `iosApp/project.rb` 生成，修改工程配置后需重新生成并提交。先看 [iosApp/README.md](iosApp/README.md) 的构建步骤与限制。
+- **应用内更新范围（Android）**：只检查 GitHub Release API（公开源码仓库 `Enderman112/course-timetable`）并只安装其中的正式 Release 中带 SHA-256 校验值的 APK；忽略 draft 与 pre-release。更新依赖系统安装器，用户会看到系统确认页面；需要允许当前 App 安装未知应用。GitHub API 未认证调用受 IP 限额影响，失败不会打断 App 启动或影响手动使用；只覆盖 Debug / Release 中 versionCode 更高的版本。iOS 不提供应用内下载安装，需通过源码 / TestFlight / App Store 更新。下载与校验逻辑已有 9 项 app 单测；完整安装流程依赖 Android 系统 UI，按用户要求由用户自行在真机/模拟器测试。**发布说明**：1.0.1 及更早版本内置的就是本仓库的更新地址，仓库恢复公开后可正常发现后续更高版本的正式 Release；`v1.0.2` 短暂发布后已撤回，当前最新公开 Release 为 `v1.0.3`。
 
 ## 下一步建议
 
-1. 修复本机 CoreSimulator 后在 iOS 模拟器/真机完整验收：登录 → 业务直通车 → SSO → 课表读取、文件/粘贴/BYO 导入、周/日视图与多版本、两种 WidgetKit 与 App Group 写入、深链与无障碍；补充 XCUITest/XCTest 与模拟器 UI 自动化。后续再按需要评估 SwiftData 与考试/本地通知。
+1. 在 iOS 真机与模拟器继续逐项验收：文件/粘贴/BYO 导入、周/日视图与多版本、两种 WidgetKit 与 App Group 写入、深链与无障碍；补充 XCUITest/XCTest 与真机签名流程。后续再按需要评估 SwiftData 与考试/本地通知。
 2. 在真机（至少 Android 12/14 各一台）补做物理设备验收，重点覆盖登录后的正方页面读取、不同 ROM 的闹钟/联想与强行停止行为、重启恢复，并补充仪器化测试与截图。
 3. 用真实登录后的正方表格页与列表页样本回归 `huznu_zf.json`，确认校历 `firstWeekStartDate`、调/补课前缀与桌面小组件显示；补充列表页夹具。
 4. 发布链路已统一回公开源码仓库（Android 签名 APK + SHA-256）；后续考虑添加 Dependabot 依赖更新，继续妥善离线备份 `.release/` 中的发布签名密钥（它不能轮换）。

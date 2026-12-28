@@ -1,10 +1,10 @@
 # iOS 原生版实施记录（已实现 MVP）
 
-> 状态（2026-12-28）：本方案已经按用户确认的范围实现：原 `core` 迁为 KMP `shared`，新增 SwiftUI `iosApp`（CourseApp）与 WidgetKit 扩展（CourseWidget）。`xcodebuild` 在 Xcode 27.3 / iOS Simulator SDK 27.3 / arm64 下完成 App + Widget 的静态编译链接（`BUILD SUCCEEDED`）。
+> 状态（2026-12-29）：本方案已经按用户确认的范围实现：原 `core` 迁为 KMP `shared`，新增 SwiftUI `iosApp`（CourseApp）与 WidgetKit 扩展（CourseWidget）。`xcodebuild` 在 Xcode 27.3 / iOS Simulator SDK 27.3 / arm64 下完成 App + Widget 的静态编译链接（`BUILD SUCCEEDED`）；1.0.3 已在 iPhone 18 Pro 模拟器（iOS 27.3）完成安装、启动、真实教务账号登录与课表导入验证。
 >
 > 用户确认的范围：先交付可编译运行的 iOS MVP，与 Android 功能对齐；**本轮不做考试、倒计时、本地通知与 SwiftData**；真机使用用户自己的 Apple SDK/Team；Android 与 iOS 同时支持。所以原计划中的 Exam/SwiftData/本地通知调整为本轮暂缓项。
 >
-> 当前限制：本机 CoreSimulator/`simctl` 可执行文件缺失，没有可用 simulator runtime/device，未做 iOS 运行时、UI 自动化与真机验收；iOS 端只验证到编译、链接与资源打包（及共享层 55 项 JVM 单测）。没有实际登录账号验收教务读取。详细限制见 `README.md` 与 `iosApp/README.md`。
+> 当前限制：已通过真实教务账号在模拟器完成登录与导入，但尚未跑 XCUITest、真机签名运行，以及文件/粘贴/BYO、Widget 时间线、App Group 读写的逐项运行时验收；iOS 端共享逻辑仍只有 55 项 JVM 单测。详细限制见 `README.md` 与 `iosApp/README.md`。
 
 ## 1. 环境与决策
 
@@ -86,11 +86,11 @@ Swift 侧 `Kmp.swift` 对 bridge 结果进行 DTO 转换；`Models.swift` 保持
 | P1 | `core` 迁为 `shared` KMP，替换 `java.time`/Jsoup，保留原包与 55 项 JVM 测试 | 完成：`:shared:jvmTest` 55/55；`:data:testDebugUnitTest` 12/12；Android `assembleDebug` 通过 |
 | P2 | 导出 iOS framework；验证 arm64 设备与模拟器 target | 完成：`linkDebugFrameworkIosSimulatorArm64` 与 `linkDebugFrameworkIosArm64` 构建成功（框架位于 `shared/build/bin/.../debugFramework/Shared.framework`） |
 | P3 | Xcode 工程生成器与 target/扩展/App Group/ATS 配置 | 完成：`iosApp/project.rb` 生成工程并成功 `xcodebuild`；App + Widget 编译链接通过 |
-| P4 | SwiftUI 主流程：周/日、编辑、拖拽、冲突、多版本、设置、主题、间距、长文本 | 代码完成并进入静态构建；运行时验收待模拟器/真机 |
-| P5 | 统一导入/校对、文件/粘贴/备份、BYO、适配帮助、WKWebView 教务直连 | 代码完成并进入静态构建；真实教务与 BYO 联网待验收 |
-| P6 | Keychain、App Group 快照、WidgetKit 两种微件、备份导出 | 代码完成并进入静态构建；Widget 时间线运行时待验收 |
+| P4 | SwiftUI 主流程：周/日、编辑、拖拽、冲突、多版本、设置、主题、间距、长文本 | 代码完成，静态构建、模拟器安装启动与导入成功；真机与 XCUITest 待补 |
+| P5 | 统一导入/校对、文件/粘贴/备份、BYO、适配帮助、WKWebView 教务直连 | 模拟器真实教务登录、EnUES 自动跳转与课表导入验证通过；文件/粘贴/BYO 与真机待验收 |
+| P6 | Keychain、App Group 快照、WidgetKit 两种微件、备份导出 | 代码完成并随 1.0.3 安装启动；Widget 时间线与 App Group 读写待实测 |
 | P7 | CI（Android + iOS 静态构建）、README/PLAN 更新、Android 回归 | 完成：Android 测试/构建/lint 与 iOS 静态构建；CI 新增 ios job；文档已更新 |
-| 延后 | 考试列表/倒计时/提醒、SwiftData、XCUITest/模拟器运行、AppIcon 资源 | 考试/通知/SwiftData 按用户确认暂缓；图标生成任务被用户暂停，未改资源；运行时测试待 CoreSimulator 修复 |
+| 延后 | 考试列表/倒计时/提醒、SwiftData、XCUITest、真机签名运行 | 考试/通知/SwiftData 按用户确认暂缓；AppIcon 已接入，1.0.3 已完成模拟器运行与真实登录导入验收；XCUITest/真机待补 |
 
 ## 7. 验证命令
 
@@ -111,8 +111,8 @@ xcodebuild -project iosApp/CourseTimetable.xcodeproj -scheme CourseApp \
 
 ## 8. 待补验收与下一步
 
-1. 修复 CoreSimulator/`simctl` 后，用 Xcode 模拟器安装运行 `CourseApp`，验证两个 Widget 添加/刷新、App Group 读写、三档间距、拖拽、多版本、校对页交互、文件选择、BYO 连接失败回退和 JSON 备份导入导出。
+1. 继续用 Xcode 模拟器验收两个 Widget 添加/刷新、App Group 读写、三档间距、拖拽、多版本、校对页交互、文件选择、BYO 连接失败回退和 JSON 备份导入导出。
 2. 在真实设备选择自己的 Team 与唯一 bundle/App Group；真机验证教务 WebVPN 登录 → 工作台 → 业务直通车 → 师院教务管理系统 → 课表读取/解析 → 校对 → 确认；全程不采集或记录账号、Cookie、完整会话 URL。
 3. 补 XCTest（SettingsVersions、备份、BYO 回退、Schema 编解码）和 XCUITest；CI 的 ios job 增加 test（需先确保 runner 上有可用模拟器 runtime）。
-4. 同步完善 iOS UI 细节与无障碍；添加 AppIcon 资源目录并接入 `project.rb`。
+4. 同步完善 iOS UI 细节与无障碍；在真机签名后补充物理设备验收。
 5. 下一版再评估考试/倒计时/本地通知与 SwiftData 双容器方案，以及包含版本与作息的完整 JSON 备份格式。

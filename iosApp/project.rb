@@ -39,8 +39,8 @@ shared = {
   'IPHONEOS_DEPLOYMENT_TARGET' => '18.0',
   'SWIFT_VERSION' => '5.0',
   'SWIFT_STRICT_CONCURRENCY' => 'minimal',
-    'MARKETING_VERSION' => '1.0.2',
-    'CURRENT_PROJECT_VERSION' => '3',
+    'MARKETING_VERSION' => '1.0.3',
+    'CURRENT_PROJECT_VERSION' => '4',
   'GENERATE_INFOPLIST_FILE' => 'NO',
   'FRAMEWORK_SEARCH_PATHS' => [
     '$(inherited)',

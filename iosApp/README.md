@@ -1,6 +1,6 @@
 # iosApp（iOS 原生端）
 
-SwiftUI App + WidgetKit 扩展，共享逻辑来自 KMP 模块 `shared`（静态 framework `Shared`）。当前已在 Xcode `27.3` / iOS Simulator SDK `27.3`（arm64）下完成 App 与 Widget 的静态编译、资源复制和链接（`BUILD SUCCEEDED`）。本机 `simctl`/CoreSimulator 可执行文件缺失，所以还没有启动模拟器、点按 UI、跑 XCUITest 或真机验收。
+SwiftUI App + WidgetKit 扩展，共享逻辑来自 KMP 模块 `shared`（静态 framework `Shared`）。当前已在 Xcode `27.3` / iOS Simulator SDK `27.3`（arm64）下完成 App 与 Widget 的静态编译、资源复制和链接（`BUILD SUCCEEDED`），并在 iPhone 18 Pro 模拟器（iOS 27.3）上完成 1.0.3 的安装、启动、真实教务账号登录和课表导入验证。尚未跑 XCUITest，其他导入路径、Widget 与 App Group 运行时仍需逐项验收。
 
 ## 目录
 
@@ -64,13 +64,13 @@ xcodebuild -project iosApp/CourseTimetable.xcodeproj -scheme CourseApp \
 
 1. 在 Xcode 打开工程，为 App、Widget 选择自己的 Team 并同步修改 bundle id；entitlements 中的 App Group 需改成自己的唯一标识（或确保账号下可用），同时修改 `AppModel.swift` 的 `appGroup` 常量与 `project.rb`。
 2. 若用 Xcode 直接运行，工程内 `Build Shared framework` 阶段会优先复用 `shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)/Shared.framework` 中比 `shared/src` 与 `shared/build.gradle.kts` 都新的预构建框架；没有可用预构建产物时才调用 Gradle 生成。网络不稳定时可先在终端用 Gradle 构建并用 `-Pkotlin.native.home=...` 指定本地 Kotlin/Native 工具链，或在 Xcode 设置 `FRAMEWORK_SEARCH_PATHS` 指向已构建的 `shared/build/bin/iosSimulatorArm64/debugFramework`（真机用 `shared/build/bin/iosArm64/debugFramework`）。
-3. 修复 CoreSimulator 后可在 Xcode 选模拟器运行并构建 Widget；当前本机 `simctl` 缺失，无法启动模拟器。
+3. 本机 iPhone 18 Pro 模拟器（iOS 27.3）可正常运行；在 Xcode 选模拟器或通过 `xcrun simctl boot/install/launch` 即可安装运行。真机需先按步骤选择自己的 Team 与唯一 bundle id / App Group。
 
 CI 中的 `ios` job（`.github/workflows/android.yml`）执行上述 Gradle、工程生成与 `xcodebuild` 静态构建；未包含签名、模拟器运行或 UI 自动化测试。
 
 ## 当前限制
 
-- **只验证了静态构建**：无模拟器/真机运行记录，UI 交互、Widget 时间线、WKWebView 真实教务登录、App Group 读写均需后续实测。
+- **验收范围**：1.0.3 已在 iPhone 18 Pro 模拟器完成安装、启动和真实教务登录/课表导入验证；XCUITest、真机签名、文件/粘贴/BYO 导入、Widget 时间线、App Group 读写等仍需逐项实测。
 - 没有 XCTest/UI 测试目标；共享逻辑由 55 项 `:shared:jvmTest` 覆盖。
 - 考试、倒计时与本地通知按用户确认暂缓；没有 SwiftData（课程/设置为 JSON 与 App Group 文件）。
 - 教务适配仅内置湖州师范大学；其他学校需扩展共享适配器配置/解析器。BYO 真实联网与识别截图未联调，仍需用户配置可用 API Key 并人工校对。

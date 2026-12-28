@@ -110,6 +110,7 @@ struct ZhengWebScreen: View {
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
         .onAppear {
+            controller.startRouteMonitor()
             controller.onAutoRedirect = {
                 model.showToast("统一门户已登录，正在自动进入教务系统…")
             }
@@ -174,6 +175,7 @@ final class ZhengWebController: NSObject, ObservableObject, WKNavigationDelegate
 
     private var didAutoRedirect = false
     private var visible = true
+    private var routeTimer: Timer?
 
     init(adapter: AdapterConfig?) {
         self.adapter = adapter
@@ -198,20 +200,24 @@ final class ZhengWebController: NSObject, ObservableObject, WKNavigationDelegate
         if let adapter {
             load(urlString: adapter.entryUrl)
         }
+        startRouteMonitor()
     }
 
     deinit {
+        routeTimer?.invalidate()
         // WKWebView owns its configuration; non-persistent data is released with the web view.
     }
 
     func cleanup() {
         visible = false
+        stopRouteMonitor()
         webView.stopLoading()
         webView.loadHTMLString("", baseURL: nil)
     }
 
     func cleanupIfLeaving() {
         if !visible { return }
+        stopRouteMonitor()
         let pending = webView.isLoading
         if !pending {
             // Keep an in-page login session if the review page is pushed on top.
@@ -235,6 +241,20 @@ final class ZhengWebController: NSObject, ObservableObject, WKNavigationDelegate
         webView.load(request)
     }
 
+    func startRouteMonitor() {
+        guard routeTimer == nil else { return }
+        let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.checkPortalRoute() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        routeTimer = timer
+    }
+
+    func stopRouteMonitor() {
+        routeTimer?.invalidate()
+        routeTimer = nil
+    }
+
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         isLoading = true
     }
@@ -243,7 +263,7 @@ final class ZhengWebController: NSObject, ObservableObject, WKNavigationDelegate
         isLoading = false
         updateState()
         webView.evaluateJavaScript(Self.helperScript, completionHandler: nil)
-        maybeAutoRedirect()
+        checkPortalRoute()
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
@@ -271,20 +291,24 @@ final class ZhengWebController: NSObject, ObservableObject, WKNavigationDelegate
         canGoBack = webView.canGoBack
     }
 
-    private func maybeAutoRedirect() {
+    /// EnUES switches from the loading page to the workbench inside its own SPA, so
+    /// `didFinish` is not fired again for the hash route change. Poll the live route so
+    /// an already logged-in portal lands in the academic system on iOS as it does on Android.
+    private func checkPortalRoute() {
         guard !didAutoRedirect, let adapter, let target = adapter.academicEntryUrl,
-              let current = webView.url else { return }
+              let current = webView.url, visible else { return }
         guard current.host?.lowercased() == "webvpn.huznu.edu.cn" else { return }
-        let path = current.path
-        let hash = current.fragment ?? ""
-        let isPortal = path.hasPrefix("/enclient/")
-        guard isPortal else { return }
-        if path.hasPrefix("/enclient/start.html"), hash.hasPrefix("/login") { return }
-        didAutoRedirect = true
-        onAutoRedirect?()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
-            guard let self, self.visible else { return }
-            self.webView.load(URLRequest(url: URL(string: target)!))
+        guard current.path.hasPrefix("/enclient/") else { return }
+        webView.evaluateJavaScript("(location.pathname+location.hash)") { [weak self] result, _ in
+            guard let self, let value = result as? String else { return }
+            Task { @MainActor in
+                guard self.visible, !self.didAutoRedirect,
+                      value.contains("/enclient/start.html#/home/"),
+                      let targetUrl = URL(string: target) else { return }
+                self.didAutoRedirect = true
+                self.onAutoRedirect?()
+                self.webView.load(URLRequest(url: targetUrl))
+            }
         }
     }
 
@@ -417,6 +441,16 @@ final class ZhengWebController: NSObject, ObservableObject, WKNavigationDelegate
             try{var u=new URL(String(url),location.href).href;if(/^https?:/i.test(u))window.location.href=u;}catch(e){}
             return null;
           };
+        }
+        if(location.pathname.indexOf('/enclient/')===0&&location.pathname.indexOf('/enclient/start.html')!==0&&!window.__coursePortalKick){
+          window.__coursePortalKick=true;
+          var portalKicks=0;
+          var portalKick=setInterval(function(){
+            if(location.pathname.indexOf('/enclient/start.html')===0){clearInterval(portalKick);return;}
+            if(typeof window.onload==='function'){try{window.onload();}catch(e){}}
+            portalKicks++;
+            if(portalKicks>=30)clearInterval(portalKick);
+          },500);
         }
         })();
         """
