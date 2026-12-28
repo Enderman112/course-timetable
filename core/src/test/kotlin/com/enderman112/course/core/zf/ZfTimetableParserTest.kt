@@ -164,8 +164,7 @@ class ZfTimetableParserTest {
         assertEquals("WEBVIEW_MANUAL", config.loginMode)
         assertEquals("/jwglxt/kbcx/xskbcx_cxXskbcxIndex.html", config.timetablePath)
         assertNotNull(config.academicEntryUrl)
-        assertTrue(config.academicEntryUrl!!.startsWith("https://webvpn.huznu.edu.cn/http/"))
-        assertTrue(config.academicEntryUrl!!.contains("/jwglxt/kbcx/xskbcx_cxXskbcxIndex.html"))
+        assertEquals("https://mh.huznu.edu.cn/application-center", config.academicEntryUrl)
         assertTrue(config.allowsHttpHost("syjw.huznu.edu.cn"))
         val broken = """{"id":"x","schoolName":"x","systemLabel":"x","loginMode":"WEBVIEW_MANUAL","entryUrl":"https://example.com","timetablePath":"/","firstWeekStartDate":"2026-13-40"}"""
         kotlin.test.assertFailsWith<IllegalArgumentException> { ZfAdapterConfigLoader.decode(broken) }

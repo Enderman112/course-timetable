@@ -4,7 +4,7 @@
   "systemLabel": "正方教务（新版）",
   "loginMode": "WEBVIEW_MANUAL",
   "entryUrl": "https://webvpn.huznu.edu.cn/",
-  "academicEntryUrl": "https://webvpn.huznu.edu.cn/http/webvpn4cc25cb3ab6080ddf516c434ad889e5d33011e28becefd39ea73cb90cf3c7917/jwglxt/kbcx/xskbcx_cxXskbcxIndex.html?gnmkdm=N2151&layout=default",
+  "academicEntryUrl": "https://mh.huznu.edu.cn/application-center",
   "timetablePath": "/jwglxt/kbcx/xskbcx_cxXskbcxIndex.html",
   "firstWeekStartDate": "2026-09-07",
   "timeoutSeconds": 25,

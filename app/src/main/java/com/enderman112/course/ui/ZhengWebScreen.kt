@@ -91,8 +91,9 @@ fun ZhengWebScreen(
     var canGoBack by remember { mutableStateOf(false) }
     var parsing by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
-    val pageHelpersScript = remember(adapter.loginPageSelector, adapter.academicEntryUrl) {
-        buildPageHelpersScript(adapter.loginPageSelector, adapter.academicEntryUrl)
+    var autoRedirected by remember(adapter.id) { mutableStateOf(false) }
+    val pageHelpersScript = remember(adapter.loginPageSelector) {
+        buildPageHelpersScript(adapter.loginPageSelector)
     }
 
     val closeAndClear: () -> Unit = {
@@ -243,10 +244,31 @@ fun ZhengWebScreen(
                                     detected = hasTimetableUrl(url, adapter)
                                     // Work around collapsed viewport units on login and WebVPN SPA pages.
                                     view?.evaluateJavascript(pageHelpersScript, null)
-                                    if (adapter.academicEntryUrl != null &&
-                                        url?.contains("#/home/") == true
+                                    if (!autoRedirected &&
+                                        adapter.academicEntryUrl != null &&
+                                        url?.contains("/enclient/start.html") == true
                                     ) {
-                                        notice = "统一门户已登录，正在自动进入教务系统…"
+                                        // one native navigation per WebView instance is more reliable
+                                        // than redirecting from injected JS while the EnUES SPA boots,
+                                        // and cannot loop through sessionStorage or its router.
+                                        // Read location.hash in-page: WebViewClient may drop the fragment
+                                        // from the `url` argument, so it cannot be matched natively.
+                                        view?.evaluateJavascript(
+                                            "(location.pathname+location.hash)",
+                                        ) { raw ->
+                                            val pathHash = runCatching {
+                                                JSONTokener(raw).nextValue() as? String
+                                            }.getOrNull()
+                                            val academicTarget = adapter.academicEntryUrl
+                                            if (!autoRedirected &&
+                                                academicTarget != null &&
+                                                pathHash?.contains("/enclient/start.html#/home/") == true
+                                            ) {
+                                                autoRedirected = true
+                                                notice = "统一门户已登录，正在进入教务系统选择页…"
+                                                webView?.loadUrl(academicTarget)
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -386,24 +408,17 @@ private fun hasTimetableUrl(url: String?, adapter: ZfAdapterConfig): Boolean {
  *   pages. Compute pixel heights from `window.innerHeight`, overriding only collapsed roots.
  * - The WebVPN portal and the Zhengfang login page use `target="_blank"` / `window.open` for SSO.
  *   Route those https popups through the same WebView so they are not silently blocked.
- * - When an adapter provides a school-side academic deep link, leave an authenticated app portal
- *   workbench automatically. A short session guard prevents redirect loops.
  *
- * Login selector and academic URL both come from the adapter asset; none of this is in the parser.
+ * Login selector comes from the adapter asset; none of this is in the parser.
  */
-private fun buildPageHelpersScript(loginPageSelector: String?, academicEntryUrl: String?): String {
+private fun buildPageHelpersScript(loginPageSelector: String?): String {
     val quotedSelector = loginPageSelector
         ?.trim()
         ?.takeIf { it.isNotEmpty() }
         ?.let { JSONObject.quote(it) }
         ?: "null"
-    val quotedAcademicEntry = academicEntryUrl
-        ?.trim()
-        ?.takeIf { it.isNotEmpty() }
-        ?.let { JSONObject.quote(it) }
-        ?: "null"
     return """(function(){
-var selector=$quotedSelector,academic=$quotedAcademicEntry;
+var selector=$quotedSelector;
 function fit(){
   var h=window.innerHeight||document.documentElement.clientHeight||0;
   if(h<=0)return;
@@ -443,34 +458,17 @@ if(!window.__coursePopupFixed){
     return null;
   };
 }
-if(location.pathname==='/enclient/'&&document.querySelector('.lading_img_page')){
-  // The portal's loading page waits for window.onload before entering start.html.
-  // In some WebView cases that event is missed; run its own handler once so the
-  // page never stays on the blank loading image.
-  setTimeout(function(){
-    if(location.pathname==='/enclient/'&&typeof window.onload==='function'){
-      try{window.onload();}catch(e){}
-    }
-  },250);
-}
-if(academic){
-  var goAcademic=function(){
-    if(location.pathname.indexOf('/enclient/start.html')!==0)return;
-    if(location.hash.indexOf('#/home/')!==0){
-      try{sessionStorage.removeItem('__courseAcademicRedirectPending');}catch(e){}
-      return;
-    }
-    var pending=false;
-    try{pending=sessionStorage.getItem('__courseAcademicRedirectPending')==='1';}catch(e){}
-    if(pending)return;
-    try{sessionStorage.setItem('__courseAcademicRedirectPending','1');}catch(e){}
-    window.location.replace(academic);
-  };
-  goAcademic();
-  if(!window.__courseAcademicObserver){
-    window.__courseAcademicObserver=setInterval(goAcademic,600);
-    window.addEventListener('hashchange',goAcademic);
-  }
+if(location.pathname.indexOf('/enclient/')===0&&location.pathname.indexOf('/enclient/start.html')!==0){
+  // The EnUES loading page normally leaves via its own window.onload, which depends on a
+  // bridge that only exists in their native app. The loading markup may mount after
+  // onPageFinished, so retry briefly instead of checking .lading_img_page once.
+  var portalKicks=0;
+  var portalKick=setInterval(function(){
+    if(location.pathname.indexOf('/enclient/start.html')===0){clearInterval(portalKick);return;}
+    if(typeof window.onload==='function'){try{window.onload();}catch(e){}}
+    portalKicks++;
+    if(portalKicks>=12)clearInterval(portalKick);
+  },500);
 }
 })()"""
 }

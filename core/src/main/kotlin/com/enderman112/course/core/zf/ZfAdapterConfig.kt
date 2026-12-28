@@ -37,8 +37,9 @@ data class ZfAdapterConfig(
     val loginMode: String,
     val entryUrl: String,
     /**
-     * Optional school-side deep link opened once the portal login has completed. It lets a
-     * deployment skip an intermediate app portal whose tile list is empty or unavailable.
+     * Optional school page opened once portal login has completed. For Huzhou Normal University
+     * this is the application center where the user selects the academic system; the old
+     * WebVPN timeline deep link redirected to a login page that could not complete SSO.
      */
     val academicEntryUrl: String? = null,
     val timetablePath: String,

@@ -265,7 +265,7 @@ Room 单事务写入 → 快照更新 → 小组件刷新
   "systemLabel": "正方教务（新版）",
   "loginMode": "WEBVIEW_MANUAL",
   "entryUrl": "https://webvpn.huznu.edu.cn/",
-  "academicEntryUrl": "https://webvpn.huznu.edu.cn/http/webvpn<学校入口前缀>/jwglxt/kbcx/xskbcx_cxXskbcxIndex.html?gnmkdm=N2151&layout=default",
+  "academicEntryUrl": "https://mh.huznu.edu.cn/application-center",
   "timetablePath": "/jwglxt/kbcx/xskbcx_cxXskbcxIndex.html",
   "firstWeekStartDate": "2026-09-07",
   "timeoutSeconds": 25,
@@ -289,9 +289,9 @@ Room 单事务写入 → 快照更新 → 小组件刷新
 }
 ```
 
-解析器用 `selectors` 找表格和课程块，用 `fieldLabels` 匹配 `<p>` 的 tooltip 标题。真实 WebVPN 会话 Cookie、账号密码与带凭据的 URL 不写入配置或日志；`academicEntryUrl` 是学校入口配置（WebVPN 深层链接，不含会话 Cookie 或账号凭据，解析器不使用）。`timetablePath` 的文件名段用于检测是否已到课表页；`loginMode` 当前仅支持 `WEBVIEW_MANUAL`，`timeoutSeconds` 当前仅做配置校验。`allowedHttpHosts` 只填写纯域名，`allowsHttpHost` 按精确域名或子域名匹配；Android `network_security_config.xml` 同样只对白名单域名放行明文流量，以支持学校从 HTTPS SSO 跳到 HTTP 教务登录页，其他 HTTP 与混合内容保持禁止。换域名时需同时更新 JSON 与网络安全配置。
+解析器用 `selectors` 找表格和课程块，用 `fieldLabels` 匹配 `<p>` 的 tooltip 标题。真实 WebVPN 会话 Cookie、账号密码与带凭据的 URL 不写入配置或日志；`academicEntryUrl` 是学校入口配置（登录后自动进入的师院教务管理系统选择页/业务直通车，仅一个入口地址，不含会话 Cookie 或账号凭据，解析器不使用）。`timetablePath` 的文件名段用于检测是否已到课表页；`loginMode` 当前仅支持 `WEBVIEW_MANUAL`，`timeoutSeconds` 当前仅做配置校验。`allowedHttpHosts` 只填写纯域名，`allowsHttpHost` 按精确域名或子域名匹配；Android `network_security_config.xml` 同样只对白名单域名放行明文流量，以支持学校从 HTTPS SSO 跳到 HTTP 教务登录页，其他 HTTP 与混合内容保持禁止。换域名时需同时更新 JSON 与网络安全配置。
 
-WebView 在每次 `onPageFinished` 注入页面助手：当 html/body 或门户 SPA 根容器高度折叠为 0 时，用 `window.innerHeight` 的像素值显式设置高度，并在 resize/orientationchange 时重算；按适配器 `loginPageSelector` 修复统一身份认证登录页容器；为 EnUES 加载页补一次 `window.onload` 兜底；捕获 `target=_blank` 的 http(s) 链接和 `window.open`，改为当前窗口打开。入口仍为原 `https://webvpn.huznu.edu.cn/` 门户；若登录后停在 EnUES 的 `/enclient/start.html#/home/...`，则一次性 `location.replace(academicEntryUrl)` 进入教务登录页，并用 sessionStorage 标记避免过期会话循环跳转。该深层前缀来自学校已登录门户中观察到的配置，若门户更换前缀需要更新适配器配置。
+WebView 在每次 `onPageFinished` 注入页面助手：当 html/body 或门户 SPA 根容器高度折叠为 0 时，用 `window.innerHeight` 的像素值显式设置高度，并在 resize/orientationchange 时重算；按适配器 `loginPageSelector` 修复统一身份认证登录页容器；为 EnUES 加载页以 500ms 间隔重试调用页面自带的 `window.onload`（最多 12 次，仅在 `/enclient/` 加载页且尚未到 `start.html` 时），修复元素后挂载或未触发导致的“初始化加载中…”卡死；捕获 `target=_blank` 的 http(s) 链接和 `window.open`，改为当前窗口打开。入口仍为原 `https://webvpn.huznu.edu.cn/` 门户；若登录后停在 EnUES 的 `/enclient/start.html#/home/...`，则由原生 `WebViewClient` 在页面内读取 `location.pathname+location.hash`，每个 WebView 实例最多一次调用 `loadUrl(academicEntryUrl)` 进入师院教务管理系统选择页（不再注入 location.replace，也不使用 sessionStorage 标记），因此重复打开导入页或会话过期被门户带回工作台都不会循环跳转。`academicEntryUrl` 来自学校入口配置和已登录门户中观察到的“业务直通车”地址，若门户更换选择页地址需要更新适配器配置。
 
 ## 6. 冲突、周次与小组件
 
@@ -320,7 +320,7 @@ WebView 在每次 `onPageFinished` 注入页面助手：当 html/body 或门户 
 | P9 模拟器验收后增量 | 课表间距三档与七列同屏、WebView 登录页高度兜底、学校选择子页、周次切换修复、整周课表小组件 | 模拟器端到端操作通过，单测、lint 与 Debug 构建全绿 | 完成并实机（模拟器）验证；新增 UI 仍无仪器化测试，真机/其他 ROM 待补 |
 | P10 多课表与多作息版本 | 课表版本新建/复制/编辑/切换/删除、作息版本新建/复制/编辑/切换/删除、Room v2 迁移、节数约束、日期输入归一化、版本测试 | core/data 单测、lint、Debug 构建与 Android 17 模拟器人工验收通过 | 完成：core 55 项、data 12 项全通过；模拟器验证了两版课表复制后各 8 门课隔离、日期全角归一化、作息复制/修改时间后小组件快照同步、节数不足时切换/删除被拒及替代切换；无仪器化测试与物理真机验收 |
 | P11 WebView 登录后空白修复 | 登录页与 WebVPN SPA 门户的像素级视口高度兜底；保留原门户入口 | 门户 DOM 与截图恢复显示；演示入口还原；单测、lint 与 Debug 构建通过 | 完成回归构建；复测仍需用户使用真实账号从原门户进入课表，不采集任何凭据 |
-| P12 登录后自动进入教务系统 | 适配器增加可选 `academicEntryUrl`；WebView 同窗口处理 `target=_blank` / `window.open`，EnUES 加载页兜底，登录态工作台一次性自动跳转；保留原门户入口 | 模拟器从原门户的过期会话提示确认后进入教务登录页，且过期会话不循环跳转；core/data 单测、lint、Debug 构建通过 | 完成自动进入教务系统登录页验证；真实账号登录后进入课表页并解析仍未验收，需要用户重新登录（不采集凭据） |
+| P12 登录后自动进入教务选择页 | 适配器增加可选 `academicEntryUrl`（当前指向 `https://mh.huznu.edu.cn/application-center` 业务直通车）；WebView 同窗口处理 `target=_blank` / `window.open`；EnUES 加载页重试调用 `window.onload`；原生读取页面真实 hash，每个 WebView 实例最多一次 `loadUrl` 进入选择页；保留原门户入口 | 模拟器验证加载页重试后可多次进入登录页、原生自动跳转仅触发一次且过期会话不会循环；core/data 单测、lint、Debug 构建通过 | 完成加载页重试与原生一次性跳转的模拟器日志验证；真实账号登录后在业务直通车点“师院教务管理系统”并进入课表读取仍未验收（不采集凭据） |
 | P13 校内 HTTP 登录跳转 | 适配器新增 `allowedHttpHosts`；manifest 接入 `network_security_config.xml`，仅校内域名放行明文；WebView 导航按适配器白名单放行 HTTP，其他 scheme/域名继续拦截 | 校内 HTTP 教务登录页可在 WebView 加载，非白名单 HTTP 被拦截；core/data 单测、lint、Debug 构建通过 | 模拟器已验证 `http://syjw.huznu.edu.cn/jwglxt/xtgl/login_slogin.html` 显示、`http://example.com` 被拦截；真实账号经业务直通车 SSO 的完整链路待用户重新登录复测 |
 
 以上边界与限制已记录在 `README.md`：安卓系统可能延迟非精确本地闹钟；WebView 登录取决于学校页面本身的兼容性；粘贴文本仅支持约定的行格式；截图识别依赖所配置的 BYO 服务；目前只有 Android 17 模拟器人工验收，没有物理真机验收，也没有仪器化/UI 自动化测试。
