@@ -9,6 +9,7 @@
   "firstWeekStartDate": "2026-09-07",
   "timeoutSeconds": 25,
   "loginPageSelector": ".login-page",
+  "allowedHttpHosts": ["huznu.edu.cn"],
   "selectors": {
     "table": "#kbgrid_table_0, #kblist_table",
     "gridTable": "#kbgrid_table_0",

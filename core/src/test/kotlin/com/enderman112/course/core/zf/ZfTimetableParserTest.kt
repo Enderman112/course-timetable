@@ -166,6 +166,7 @@ class ZfTimetableParserTest {
         assertNotNull(config.academicEntryUrl)
         assertTrue(config.academicEntryUrl!!.startsWith("https://webvpn.huznu.edu.cn/http/"))
         assertTrue(config.academicEntryUrl!!.contains("/jwglxt/kbcx/xskbcx_cxXskbcxIndex.html"))
+        assertTrue(config.allowsHttpHost("syjw.huznu.edu.cn"))
         val broken = """{"id":"x","schoolName":"x","systemLabel":"x","loginMode":"WEBVIEW_MANUAL","entryUrl":"https://example.com","timetablePath":"/","firstWeekStartDate":"2026-13-40"}"""
         kotlin.test.assertFailsWith<IllegalArgumentException> { ZfAdapterConfigLoader.decode(broken) }
     }
@@ -176,6 +177,27 @@ class ZfTimetableParserTest {
         assertNull(ZfAdapterConfigLoader.decode(minimal).academicEntryUrl)
         val unsafe = minimal.replace("}", ""","academicEntryUrl":"javascript:alert(1)"}""")
         kotlin.test.assertFailsWith<IllegalArgumentException> { ZfAdapterConfigLoader.decode(unsafe) }
+    }
+
+    @Test
+    fun httpAllowlistMatchesOnlySchoolDomainAndSubdomains() {
+        val minimal = """{"id":"x","schoolName":"x","systemLabel":"x","loginMode":"WEBVIEW_MANUAL","entryUrl":"https://example.com","timetablePath":"/","firstWeekStartDate":"2026-09-07","allowedHttpHosts":["School.Example.EDU"]}"""
+        val loaded = ZfAdapterConfigLoader.decode(minimal)
+        assertTrue(loaded.allowsHttpHost("school.example.edu"))
+        assertTrue(loaded.allowsHttpHost("jwglxt.school.example.edu"))
+        assertFalse(loaded.allowsHttpHost("evil-school.example.edu"))
+        assertFalse(loaded.allowsHttpHost("school.example.edu.evil.com"))
+        assertFalse(loaded.allowsHttpHost("example.com"))
+        assertFalse(loaded.allowsHttpHost(null))
+    }
+
+    @Test
+    fun httpAllowlistRejectsSchemesPortsAndPaths() {
+        val minimal = """{"id":"x","schoolName":"x","systemLabel":"x","loginMode":"WEBVIEW_MANUAL","entryUrl":"https://example.com","timetablePath":"/","firstWeekStartDate":"2026-09-07","allowedHttpHosts":["http://school.example.edu"]}"""
+        kotlin.test.assertFailsWith<IllegalArgumentException> { ZfAdapterConfigLoader.decode(minimal) }
+        kotlin.test.assertFailsWith<IllegalArgumentException> {
+            ZfAdapterConfigLoader.decode(minimal.replace("http://school.example.edu", "school.example.edu:8080"))
+        }
     }
 
     @Test

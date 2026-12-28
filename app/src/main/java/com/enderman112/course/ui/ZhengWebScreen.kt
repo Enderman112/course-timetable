@@ -214,10 +214,22 @@ fun ZhengWebScreen(
                                     view: WebView?,
                                     request: WebResourceRequest?,
                                 ): Boolean {
-                                    val scheme = request?.url?.scheme?.lowercase()
-                                    if (scheme == "https") return false
-                                    notice = "已拦截非 https 跳转；校内登录页若使用 http，请改用文件导入或粘贴文本。"
-                                    return true
+                                    val uri = request?.url
+                                    return when (uri?.scheme?.lowercase()) {
+                                        "https" -> false
+                                        "http" -> {
+                                            if (adapter.allowsHttpHost(uri.host)) {
+                                                false
+                                            } else {
+                                                notice = "已拦截不安全的跳转：仅校内域名允许使用 HTTP。"
+                                                true
+                                            }
+                                        }
+                                        else -> {
+                                            notice = "已拦截不安全的页面跳转。"
+                                            true
+                                        }
+                                    }
                                 }
 
                                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {

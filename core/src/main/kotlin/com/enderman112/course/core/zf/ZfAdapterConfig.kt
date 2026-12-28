@@ -46,9 +46,22 @@ data class ZfAdapterConfig(
     val timeoutSeconds: Int = 25,
     /** Optional CSS selector for a school login page whose fixed-height container needs WebView correction. */
     val loginPageSelector: String? = null,
+    /**
+     * School-owned registrable domains (for example `huznu.edu.cn`) whose HTTP pages may be
+     * loaded during WebView SSO redirects. HTTPS is always allowed; arbitrary HTTP hosts are not.
+     */
+    val allowedHttpHosts: List<String> = emptyList(),
     val selectors: ZfSelectors = ZfSelectors(),
     val fieldLabels: ZfFieldLabels = ZfFieldLabels(),
-)
+) {
+    fun allowsHttpHost(host: String?): Boolean {
+        val normalized = host?.trim()?.trimEnd('.')?.lowercase()?.takeIf { it.isNotEmpty() } ?: return false
+        return allowedHttpHosts.any { allowed ->
+            val domain = allowed.trim().trimStart('.').trimEnd('.').lowercase()
+            domain.isNotEmpty() && (normalized == domain || normalized.endsWith(".$domain"))
+        }
+    }
+}
 
 object ZfAdapterConfigLoader {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
@@ -67,6 +80,11 @@ object ZfAdapterConfigLoader {
                 "适配器教务入口地址必须是 http(s) URL"
             }
         }
+        require(
+            config.allowedHttpHosts.all { host ->
+                host.isNotBlank() && host.none { it.isWhitespace() || it in "/:@?#\\" }
+            },
+        ) { "适配器 allowedHttpHosts 只能填写域名，不能包含协议、端口或路径" }
         require(config.timetablePath.isNotBlank()) { "适配器配置缺少课表页路径" }
         try {
             LocalDate.parse(config.firstWeekStartDate)

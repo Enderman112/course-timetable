@@ -1,6 +1,6 @@
 # 课表 App 基础版实施方案
 
-> 状态：基础版已实现，并已按 `app → data → core` 分层；工具链已升级到 Kotlin `2.5.0` / KSP `2.3.16`（Gradle `9.9.4`、AGP `9.5.3`），JVM 单元测试（core 52 + data 12）、Debug 构建与 `data` / `app` 的 `lintDebug`（0 errors）复验通过，已配置 GitHub Actions CI、MITNC-1.0 许可证与 DSH 徽章。`iosApp/` 只是 SwiftUI 占位，core 仍为 Kotlin/JVM、尚未迁为 KMP。**已在 Android 17（API 37）模拟器上完成一轮人工验收**（含课表七列同屏与三档间距、学校选择、WebView 登录页与登录后门户空白修复、两种桌面小组件、断网/结束进程场景，以及多课表/多作息版本的新建、复制、切换、删除与节数约束）；尚未在物理真机上验收，本次修复后真实教务账号从门户进入课表读取的全链路、真实 BYO 在线调用与开机广播也未验收。实际运行、测试和已知限制见根目录 `README.md`。
+> 状态：基础版已实现，并已按 `app → data → core` 分层；工具链已升级到 Kotlin `2.5.0` / KSP `2.3.16`（Gradle `9.9.4`、AGP `9.5.3`），JVM 单元测试（core 55 + data 12）、Debug 构建与 `data` / `app` 的 `lintDebug`（0 errors）复验通过，已配置 GitHub Actions CI、MITNC-1.0 许可证与 DSH 徽章。`iosApp/` 只是 SwiftUI 占位，core 仍为 Kotlin/JVM、尚未迁为 KMP。**已在 Android 17（API 37）模拟器上完成一轮人工验收**（含课表七列同屏与三档间距、学校选择、WebView 登录页与登录后门户空白修复、适配器白名单内校内 HTTP 登录页显示与非白名单 HTTP 拦截、两种桌面小组件、断网/结束进程场景，以及多课表/多作息版本的新建、复制、切换、删除与节数约束）；尚未在物理真机上验收，真实教务账号从业务直通车 SSO 进入课表读取的全链路、真实 BYO 在线调用与开机广播也未验收。实际运行、测试和已知限制见根目录 `README.md`。
 
 ## 1. 范围与约束
 
@@ -163,6 +163,7 @@ data class ZfAdapterConfig(
     val firstWeekStartDate: String, val timeoutSeconds: Int,
     val selectors: ZfSelectors, val fieldLabels: ZfFieldLabels,
     val loginPageSelector: String? = null, val academicEntryUrl: String? = null,
+    val allowedHttpHosts: List<String> = emptyList(),
 )
 object ZfTimetableParser { fun parse(html: String, config: ZfAdapterConfig): ImportDraft }
 object VisibleTableTextExtractor { fun extract(html: String, config: ZfAdapterConfig): String }
@@ -268,6 +269,7 @@ Room 单事务写入 → 快照更新 → 小组件刷新
   "timetablePath": "/jwglxt/kbcx/xskbcx_cxXskbcxIndex.html",
   "firstWeekStartDate": "2026-09-07",
   "timeoutSeconds": 25,
+  "allowedHttpHosts": ["huznu.edu.cn"],
   "selectors": {
     "table": "#kbgrid_table_0, #kblist_table",
     "gridTable": "#kbgrid_table_0",
@@ -287,7 +289,7 @@ Room 单事务写入 → 快照更新 → 小组件刷新
 }
 ```
 
-解析器用 `selectors` 找表格和课程块，用 `fieldLabels` 匹配 `<p>` 的 tooltip 标题。真实 WebVPN 会话 Cookie、账号密码与带凭据的 URL 不写入配置或日志；`academicEntryUrl` 是学校入口配置（WebVPN 深层链接，不含会话 Cookie 或账号凭据，解析器不使用）。`timetablePath` 的文件名段用于检测是否已到课表页；`loginMode` 当前仅支持 `WEBVIEW_MANUAL`，`timeoutSeconds` 当前仅做配置校验。
+解析器用 `selectors` 找表格和课程块，用 `fieldLabels` 匹配 `<p>` 的 tooltip 标题。真实 WebVPN 会话 Cookie、账号密码与带凭据的 URL 不写入配置或日志；`academicEntryUrl` 是学校入口配置（WebVPN 深层链接，不含会话 Cookie 或账号凭据，解析器不使用）。`timetablePath` 的文件名段用于检测是否已到课表页；`loginMode` 当前仅支持 `WEBVIEW_MANUAL`，`timeoutSeconds` 当前仅做配置校验。`allowedHttpHosts` 只填写纯域名，`allowsHttpHost` 按精确域名或子域名匹配；Android `network_security_config.xml` 同样只对白名单域名放行明文流量，以支持学校从 HTTPS SSO 跳到 HTTP 教务登录页，其他 HTTP 与混合内容保持禁止。换域名时需同时更新 JSON 与网络安全配置。
 
 WebView 在每次 `onPageFinished` 注入页面助手：当 html/body 或门户 SPA 根容器高度折叠为 0 时，用 `window.innerHeight` 的像素值显式设置高度，并在 resize/orientationchange 时重算；按适配器 `loginPageSelector` 修复统一身份认证登录页容器；为 EnUES 加载页补一次 `window.onload` 兜底；捕获 `target=_blank` 的 http(s) 链接和 `window.open`，改为当前窗口打开。入口仍为原 `https://webvpn.huznu.edu.cn/` 门户；若登录后停在 EnUES 的 `/enclient/start.html#/home/...`，则一次性 `location.replace(academicEntryUrl)` 进入教务登录页，并用 sessionStorage 标记避免过期会话循环跳转。该深层前缀来自学校已登录门户中观察到的配置，若门户更换前缀需要更新适配器配置。
 
@@ -307,7 +309,7 @@ WebView 在每次 `onPageFinished` 注入页面助手：当 html/body 或门户 
 | 阶段 | 产出 | 验收 | 当前状态 |
 |---|---|---|---|
 | P0 方案 | 本文档、任务看板、Gradle 骨架、Git 仓库 | 文档完整；`:core` 构建通过 | 方案与骨架完成；Git 仓库在 P6 初始化 |
-| P1 core | 模型、周次、冲突、校对与导入协调器、正方解析器、BYO 结果解析与流程、快照解析 | `:core:test` 全绿，覆盖周次解析/单双周/冲突/预览不落库/解析器/快照/BYO 回退流程 | 完成，当前 core 53 项通过（含多版本设置纯逻辑 7 项及入口配置校验 1 项） |
+| P1 core | 模型、周次、冲突、校对与导入协调器、正方解析器、BYO 结果解析与流程、快照解析 | `:core:test` 全绿，覆盖周次解析/单双周/冲突/预览不落库/解析器/快照/BYO 回退流程 | 完成，当前 core 55 项通过（含多版本设置纯逻辑 7 项及入口配置校验 3 项） |
 | P2 数据层 | Room、DataStore、Repository、Keystore、OkHttp 客户端、文件与图片适配、Hilt 绑定 | `:data:testDebugUnitTest` 与 `:app:compileDebugKotlin` 通过 | 完成，相关实现与 Hilt 绑定位于 `:data`，data 12 项单测通过；连接真实 Keystore 的仪器化测试未做；Room 已加 1→2 迁移 |
 | P3 导入 | 统一 AppViewModel + ImportCoordinator、WebView 直连、文件/粘贴/JSON、BYO OkHttp 客户端、适配帮助 | BYO 失败回退与不泄漏测试通过 | 完成，5 项 core 流程测试与 5 项 data 客户端测试通过；真实 BYO 在线调用未执行 |
 | P4 UI | 首页周/日视图、拖拽与冲突弹窗、编辑器、导入页/校对页、设置各页、七列同屏与三档间距 | 可安装启动，主要路径可操作 | 已在 Android 17 模拟器人工验收手动增删改、冲突、拖拽、粘贴导入、主题/节次/间距、学校选择、WebView 登录页；其余页面代码与编译完成，未做真机验收 |
@@ -316,8 +318,9 @@ WebView 在每次 `onPageFinished` 注入页面助手：当 html/body 或门户 
 | P7 iOS 准备分层 | core 收拢模型/用例/端口，Android 适配移入 `:data`，`:app` 保留表现层，添加 `iosApp/` SwiftUI 占位与迁移说明 | `app → data → core` 依赖方向清晰；core/data/app 单测与 Debug 构建通过 | 完成；core 仍为 JVM，KMP target、Xcode 工程与 iOS 实现留待后续 |
 | P8 工具链升级 | Kotlin `2.5.0`、KSP `2.3.16`，处理 Hilt 元数据与 Jsoup 空值注解兼容，消除 Kotlin 2.5 新编译警告 | 全量单测、两模块 lint、Debug 构建与 CI 通过 | 完成并复验；临时 KSP 约束与官方兼容范围说明见 README，Android CI 结果以 Actions 为准 |
 | P9 模拟器验收后增量 | 课表间距三档与七列同屏、WebView 登录页高度兜底、学校选择子页、周次切换修复、整周课表小组件 | 模拟器端到端操作通过，单测、lint 与 Debug 构建全绿 | 完成并实机（模拟器）验证；新增 UI 仍无仪器化测试，真机/其他 ROM 待补 |
-| P10 多课表与多作息版本 | 课表版本新建/复制/编辑/切换/删除、作息版本新建/复制/编辑/切换/删除、Room v2 迁移、节数约束、日期输入归一化、版本测试 | core/data 单测、lint、Debug 构建与 Android 17 模拟器人工验收通过 | 完成：core 53 项、data 12 项全通过；模拟器验证了两版课表复制后各 8 门课隔离、日期全角归一化、作息复制/修改时间后小组件快照同步、节数不足时切换/删除被拒及替代切换；无仪器化测试与物理真机验收 |
+| P10 多课表与多作息版本 | 课表版本新建/复制/编辑/切换/删除、作息版本新建/复制/编辑/切换/删除、Room v2 迁移、节数约束、日期输入归一化、版本测试 | core/data 单测、lint、Debug 构建与 Android 17 模拟器人工验收通过 | 完成：core 55 项、data 12 项全通过；模拟器验证了两版课表复制后各 8 门课隔离、日期全角归一化、作息复制/修改时间后小组件快照同步、节数不足时切换/删除被拒及替代切换；无仪器化测试与物理真机验收 |
 | P11 WebView 登录后空白修复 | 登录页与 WebVPN SPA 门户的像素级视口高度兜底；保留原门户入口 | 门户 DOM 与截图恢复显示；演示入口还原；单测、lint 与 Debug 构建通过 | 完成回归构建；复测仍需用户使用真实账号从原门户进入课表，不采集任何凭据 |
 | P12 登录后自动进入教务系统 | 适配器增加可选 `academicEntryUrl`；WebView 同窗口处理 `target=_blank` / `window.open`，EnUES 加载页兜底，登录态工作台一次性自动跳转；保留原门户入口 | 模拟器从原门户的过期会话提示确认后进入教务登录页，且过期会话不循环跳转；core/data 单测、lint、Debug 构建通过 | 完成自动进入教务系统登录页验证；真实账号登录后进入课表页并解析仍未验收，需要用户重新登录（不采集凭据） |
+| P13 校内 HTTP 登录跳转 | 适配器新增 `allowedHttpHosts`；manifest 接入 `network_security_config.xml`，仅校内域名放行明文；WebView 导航按适配器白名单放行 HTTP，其他 scheme/域名继续拦截 | 校内 HTTP 教务登录页可在 WebView 加载，非白名单 HTTP 被拦截；core/data 单测、lint、Debug 构建通过 | 模拟器已验证 `http://syjw.huznu.edu.cn/jwglxt/xtgl/login_slogin.html` 显示、`http://example.com` 被拦截；真实账号经业务直通车 SSO 的完整链路待用户重新登录复测 |
 
 以上边界与限制已记录在 `README.md`：安卓系统可能延迟非精确本地闹钟；WebView 登录取决于学校页面本身的兼容性；粘贴文本仅支持约定的行格式；截图识别依赖所配置的 BYO 服务；目前只有 Android 17 模拟器人工验收，没有物理真机验收，也没有仪器化/UI 自动化测试。

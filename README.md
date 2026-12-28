@@ -6,7 +6,7 @@
 
 一个纯净、离线优先、导入可靠的 Android 课表基础版。支持周/日视图、手动增删改、拖拽调课与冲突提示、统一预览校对流程、正方教务适配、BYO API 识别、本地 JSON 备份、多套课表版本与多套作息版本（新建、复制、编辑、切换、删除），以及只读本地快照的两种桌面小组件（现在/下一节、整周课表）。
 
-> **当前验证状态**：`:core` 53 项单测、`:data` 12 项单测全部通过，Debug APK 构建通过，`:data:lintDebug` 与 `:app:lintDebug` 通过（0 errors；app warnings/hints 见 CI，data 2 warnings）。`app` 模块只保留表现层与 Android 宿主，不包含 JVM 单测。**已在 Android 17（API 37）模拟器完成人工验收**：手动增删改、冲突提示、拖拽、粘贴导入预览/确认、主题与节次设置、课表间距三档与紧凑档一屏 12 节、学校选择子页、WebView 登录页、课表版本新建/复制/切换/删除与数据隔离、作息版本复制/编辑/切换/删除与节数约束、日期全角字符归一化、桌面小组件“现在/下一节”（含断网 + 结束进程）和“整周课表”（多课同格、重复刷新不重影）。已修复 WebView 登录后 WebVPN 门户空白与停在 EnUES 工作台的问题：像素视口兜底、同窗口处理 `target=_blank` / `window.open`，并在已登录的 EnUES 工作台一次性自动进入适配器配置的教务深层入口；入口仍为原 WebVPN 门户。模拟器验证了从过期会话提示确认后进入教务系统登录页，尚未完成真实账号登录后进入课表页并读取解析的验收。真实 BYO 在线调用、物理设备与开机广播仍未验收；iOS 端只有 `iosApp/` 占位。详见[已知限制](#已知限制)。
+> **当前验证状态**：`:core` 55 项单测、`:data` 12 项单测全部通过，Debug APK 构建通过，`:data:lintDebug` 与 `:app:lintDebug` 通过（0 errors；app warnings/hints 见 CI，data 2 warnings）。`app` 模块只保留表现层与 Android 宿主，不包含 JVM 单测。**已在 Android 17（API 37）模拟器完成人工验收**：手动增删改、冲突提示、拖拽、粘贴导入预览/确认、主题与节次设置、课表间距三档与紧凑档一屏 12 节、学校选择子页、WebView 登录页、课表版本新建/复制/切换/删除与数据隔离、作息版本复制/编辑/切换/删除与节数约束、日期全角字符归一化、桌面小组件“现在/下一节”（含断网 + 结束进程）和“整周课表”（多课同格、重复刷新不重影）。已修复 WebView 登录后 WebVPN 门户空白与停在 EnUES 工作台的问题：像素视口兜底、同窗口处理 `target=_blank` / `window.open`，并在已登录的 EnUES 工作台一次性自动进入适配器配置的教务深层入口；入口仍为原 WebVPN 门户。适配器白名单内的校内域名现可加载 HTTP 登录页（非校内 HTTP 仍被拦截），模拟器已验证 HTTP 教务登录页显示与白名单拦截。尚未完成真实账号登录后进入课表页并读取解析的验收。真实 BYO 在线调用、物理设备与开机广播仍未验收；iOS 端只有 `iosApp/` 占位。详见[已知限制](#已知限制)。
 
 ## 功能
 
@@ -293,7 +293,8 @@ WidgetSnapshotSyncer.syncNow → 快照落盘 + 更新小组件 + 重排本地�
 - `timetablePath`：`/jwglxt/kbcx/xskbcx_cxXskbcxIndex.html`。从路径文件名提取 `xskbcx` 作为“已检测到课表页”的标记，不保存任何真实会话 URL；深层入口由 `academicEntryUrl` 显式配置，不按会话动态拼接。
 - `firstWeekStartDate`：`2026-09-07`。作为 App 第一周起始日的默认值；用户可在设置中修改为校历实际日期。
 - `selectors` / `fieldLabels`：表格、课程块、标题选择器，以及节/周、周数、上课地点、教师、选课备注、调/补课前缀。解析器只读取 `ZfAdapterConfig`。
-- 数据获取：仅在已检测到课表页（或用户主动点击“读取当前课表”）时，通过页面脚本读取当前页面 `<table>` 的 `outerHTML`，再交给解析器。`WebView` 禁止文件访问、混合内容与 JavaScript 弹窗；拦截非 https 跳转；离开页面时停止加载、销毁 WebView 并清除 WebView Cookie。
+- `allowedHttpHosts`：允许在 WebView 导航中加载 HTTP 的校内域名列表（当前为 `huznu.edu.cn`，匹配其子域名）。只配置纯域名；Android `network_security_config.xml` 同步仅对这些域名放行明文，其他 HTTP、HTTPS 混合内容与非 http(s) scheme 仍被拦截。
+- 数据获取：仅在已检测到课表页（或用户主动点击“读取当前课表”）时，通过页面脚本读取当前页面 `<table>` 的 `outerHTML`，再交给解析器。`WebView` 禁止文件访问、混合内容与 JavaScript 弹窗；仅放行适配器 `allowedHttpHosts` 中的校内 HTTP 跳转；离开页面时停止加载、销毁 WebView 并清除 WebView Cookie。
 - 适配器模型支持表格页和列表页；已用一份真实表格页样本验证出 15 门课程且无问题项。列表页解析路径已实现，但未拿到真实列表页样本做端到端验证。
 
 真实下载的学校页面样本、会话地址与个人数据不进入仓库、日志或单元测试；仓库内只有合成的测试夹具。
@@ -373,7 +374,7 @@ echo 'sdk.dir=/path/to/Android/sdk' > local.properties
 
 ```bash
 ./gradlew :core:test :data:testDebugUnitTest :app:assembleDebug
-# BUILD SUCCESSFUL；core 52 tests / data 12 tests，failures=0 errors=0 skipped=0
+# BUILD SUCCESSFUL；core 55 tests / data 12 tests，failures=0 errors=0 skipped=0
 ```
 
 `./gradlew :data:lintDebug :app:lintDebug` 已通过（0 errors；`app` 38 条 warning + 11 条 hint，`data` 2 条 warning，包含整周小组件小字号/文字资源与既有非阻塞提示）；报告在 `app/build/reports/lint-results-debug.html` 与 `data/build/reports/lint-results-debug.html`。未包含 Android Instrumentation/UI 自动化测试；目前有一轮 Android 17 模拟器人工验收记录（见“已知限制”），物理设备、真实教务账号登录与提示音/通知权限仍需人工验收。
@@ -404,12 +405,12 @@ GitHub Actions 工作流位于 `.github/workflows/android.yml`，在推送到 `m
 ## 已知限制
 
 - **设备验收范围**：已完成 Android 17（API 37）Pixel 风格模拟器的人工验收，覆盖首页周/日视图、课程增删改、时间/拖拽冲突、粘贴导入预览与确认、设置（主题/节次/课表间距）、学校选择页、教务登录页显示、桌面小组件显示与断网 + 结束后台进程。**尚未完成**：本次修复后使用真实账号从门户进入课表并读取解析的全链路、真实 BYO 在线调用、物理设备（含 Android 12/14）兼容性、开机广播与桌面重启后的自动恢复；也没有仪器化/UI 自动化测试。
-- **WebView 视口与门户跳转适配**：Android WebView 会把学校页面依赖的 `100vh`/百分比根高度算成 0，导致学校统一身份认证页只露出页头、登录后的 WebVPN 单页门户整页空白。现在每次页面加载完成都会按 `window.innerHeight` 以像素为单位修复折叠的根节点，并继续用适配器配置 `loginPageSelector` 兜底登录页容器；入口仍使用原 WebVPN 门户。WebVPN 的 EnUES 工作台未返回任何可用应用时，App 会按 `academicEntryUrl` 自动进入教务登录页，同时为 EnUES 加载页补一次 `window.onload` 兜底；过期会话只自动尝试跳转一次，避免循环，需用户点门户提示确认后重新登录。模拟器已验证会从原门户进入教务系统登录页，但**尚未完成真实账号登录后打开课表页并读取解析的验收**。若学校改了页面结构/入口前缀，或登录依赖旧版 WebView、银行/U盾插件、http 资源，仍需改用其他导入路径或更新适配器配置。
+- **WebView 视口与门户跳转适配**：Android WebView 会把学校页面依赖的 `100vh`/百分比根高度算成 0，导致学校统一身份认证页只露出页头、登录后的 WebVPN 单页门户整页空白。现在每次页面加载完成都会按 `window.innerHeight` 以像素为单位修复折叠的根节点，并继续用适配器配置 `loginPageSelector` 兜底登录页容器；入口仍使用原 WebVPN 门户。WebVPN 的 EnUES 工作台未返回任何可用应用时，App 会按 `academicEntryUrl` 自动进入教务登录页，同时为 EnUES 加载页补一次 `window.onload` 兜底；过期会话只自动尝试跳转一次，避免循环，需用户点门户提示确认后重新登录。学校部分系统会从 HTTPS SSO 跳到 HTTP，App 通过适配器 `allowedHttpHosts` 与 `network_security_config.xml` 仅放行校内域名的明文登录页，其他 HTTP 与混合内容仍被拦截。模拟器已验证从原门户进入教务系统登录页，以及 `http://syjw.huznu.edu.cn/jwglxt/xtgl/login_slogin.html` 正常显示、非校内 HTTP 被拦截；但**尚未完成真实账号登录后打开课表页并读取解析的验收**，会话过期时门户“初始化加载中…”页也尚未单独处理。若学校改了页面结构、入口前缀或使用非白名单域名，需更新适配器配置或改用其他导入路径。
 - **小组件刷新时机依赖系统**：小组件内容始终读取本地快照，不依赖网络；“当前/下一节”的自动切换由 `AlarmManager` 本地闹钟 + 系统 AppWidget 更新共同驱动，整周课表只在数据同步或系统更新时重绘，不承担时刻切换。非精确闹钟可能被 Android Doze 延迟，精确闹钟权限未授予时使用 `setAndAllowWhileIdle`；不同 ROM 的省电策略可能进一步延后刷新。模拟器验证：断网并结束后台进程后，“现在/下一节”仍显示已保存内容；整周课表同样只读本地快照。**注意**：通过系统“强行停止”把应用置为 stopped 状态时，Pixel Launcher 会把小组件重置为加载占位，直到再次打开 App 才恢复；这是系统/桌面侧行为，App 无法在被强行停止时执行刷新，正常后台进程回收不受此影响。
 - **整周小组件显示范围**：4×4 微件使用固定的小字号在单屏展示 7 天 × 全部节次；同格多课名称以 `/` 合并，超长名称会省略，需点按微件回到 App 查看完整信息。它按当前周显示，非当前周或未配置节次时显示空网格；未对所有第三方桌面做适配验收。
-- **教务适配范围**：基础版仅内置当前学校正方教务；`loginMode` 当前只支持 `WEBVIEW_MANUAL`，`entryUrl` 保留原 WebVPN 门户，`academicEntryUrl` 显式配置教务深层入口，`timetablePath` 只用于页面识别，不自动拼接 WebVPN 会话 URL；`timeoutSeconds` 当前只做配置校验，尚未强制 WebView 加载超时。深层入口的 WebVPN 前缀由学校入口配置决定，不含会话 Cookie/密码；如学校更换前缀需更新 `app/src/main/assets/adapters/huznu_zf.json`。列表页解析未用真实列表页样本验证。其他学校需按“适配帮助”提供脱敏材料后扩展配置/解析器。
+- **教务适配范围**：基础版仅内置当前学校正方教务；`loginMode` 当前只支持 `WEBVIEW_MANUAL`，`entryUrl` 保留原 WebVPN 门户，`academicEntryUrl` 显式配置教务深层入口，`timetablePath` 只用于页面识别，不自动拼接 WebVPN 会话 URL；`allowedHttpHosts` 仅列出允许加载 HTTP 的校内域名；`timeoutSeconds` 当前只做配置校验，尚未强制 WebView 加载超时。深层入口的 WebVPN 前缀由学校入口配置决定，不含会话 Cookie/密码；如学校更换前缀或教务系统迁移到其他域名需同时更新 `app/src/main/assets/adapters/huznu_zf.json` 与 `app/src/main/res/xml/network_security_config.xml`。列表页解析未用真实列表页样本验证。其他学校需按“适配帮助”提供脱敏材料后扩展配置/解析器。
 - **BYO 在线服务未实际联网验收**：真实 DeepSeek 调用取决于账号可用模型名、额度与网络；默认模型名由需求指定为 `deepseek-flash`，若服务端不识别需在设置中更换。截图识别依赖所选 BYO 模型的视觉能力；本地没有 OCR。识别结果仍需人工在校对页检查。
-- **WebView 兼容性**：部分学校登录页依赖旧版 WebView、银行/U盾插件、验证码或 http 资源，可能无法在 WebView 中登录；本 App 已禁止 http 跳转与混合内容，这类学校请改用文件/粘贴/BYO/手动路径。
+- **WebView 兼容性**：部分学校登录页依赖旧版 WebView、银行/U盾插件或验证码，可能无法在 WebView 中登录；本 App 仅对适配器白名单内的校内域名放行 HTTP，其他明文与 HTTPS 页面内的混合内容仍禁止，这类学校请改用文件/粘贴/BYO/手动路径。
 - **文本行格式限制**：只支持约定的管道分隔行格式；粘贴文本中的 HTML 仅按内置正方适配器解析。未适配学校页面请走 BYO（可见表格文本/截图）或手动添加。
 - **多版本范围**：课表与作息版本保存在本机；每套课表版本只保存一套当前学期信息、每周起始日和课程，不支持同一版本内再分子学期。版本名称目前只要求非空与不重名，没有数量上限或归档排序。JSON 备份仍只包含当前课表版本的课程，不含其他版本、作息设置与 API Key；复制课表时课程在 Room 事务中完成，但 DataStore 元数据与 Room 不是同一个跨存储事务。Room 已由 version 1 迁移到 version 2，新增字段或索引时仍需补充新的 Migration。当前课程按节次编号引用作息；课程不会自动随作息节数增加而移动。
 - **导入草稿只在内存**：App 进程被系统回收后，未确认的校对草稿会丢失，需要重新导入；已确认的课程不受影响。
