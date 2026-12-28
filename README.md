@@ -1,6 +1,8 @@
 # 课表（Course）
 
-> 私有仓库：[Enderman112/course-timetable](https://github.com/Enderman112/course-timetable)
+> 仓库：[Enderman112/course-timetable](https://github.com/Enderman112/course-timetable)
+
+[![Android CI](https://github.com/Enderman112/course-timetable/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/Enderman112/course-timetable/actions/workflows/android.yml)
 
 一个纯净、离线优先、导入可靠的 Android 课表基础版。支持周/日视图、手动增删改、拖拽调课与冲突提示、统一预览校对流程、正方教务适配、BYO API 识别、本地 JSON 备份，以及只读本地快照的桌面小组件。
 
@@ -296,6 +298,16 @@ echo 'sdk.dir=/path/to/Android/sdk' > local.properties
 
 `./gradlew :app:lintDebug` 已通过（0 errors，17 warnings，10 hints）；警告主要是 `UseKtx`、小组件布局硬编码文案、`ModifierParameter` 等非阻塞项，完整报告在 `app/build/reports/lint-results-debug.html`。未包含 Android Instrumentation/UI 测试；真实设备上的交互、通知权限与桌面小组件仍需人工验收。
 
+## CI
+
+GitHub Actions 工作流位于 `.github/workflows/android.yml`，在推送到 `main`、针对 `main` 的 Pull Request 以及手动触发时运行：
+
+- 使用 JDK 17，安装 Android SDK 组件 `platforms;android-37.0`、`build-tools;36.0.0` 与 `platform-tools`。
+- 执行 `./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`。
+- 上传 core/app 测试报告与 lint 报告（保留 7 天）；构建成功时同时上传 Debug APK 构建产物。
+
+当前 CI 结果见顶部徽章或仓库的 Actions 页面。
+
 ## 使用方式
 
 1. 首次打开 App：在“设置”中核对第一周起始日（默认取适配器配置的 `2026-09-07`，请按学校校历调整）、周起始日与节次作息。
@@ -324,6 +336,14 @@ echo 'sdk.dir=/path/to/Android/sdk' > local.properties
 
 1. 在真机（至少 Android 12/14 各一台）完成 UI、WebView 登录、导入校对、拖拽冲突、桌面小组件断网/杀进程/重启场景验收，并补充仪器化测试与截图。
 2. 用真实登录后的正方表格页与列表页样本回归 `huznu_zf.json`，确认校历 `firstWeekStartDate`、调/补课前缀与桌面小组件显示；补充列表页夹具。
-3. 为 `lintDebug`、依赖更新与 Release 构建建立 CI；添加签名配置前不要把 keystore 提交仓库。
+3. 在现有 CI 上增加依赖更新（Dependabot）与 Release 构建；添加签名配置前不要把 keystore 提交仓库。
 4. 接入真实 BYO 服务做提示词效果评估，补充 JSON 解析鲁棒性与多模态模型降级；如有需要再考虑本地 OCR，基础版保持手动回退。
 5. 后续迭代：多课表/多学期与 Room Migration、从适配帮助反馈中沉淀第二所学校配置、小组件配置页（选择显示当前/下一节样式）与更细的闹钟权限引导。
+
+## 许可证
+
+本项目采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)，SPDX 标识为 `LicenseRef-MITNC-1.0`。该许可证以 MIT 为基础，但明确排除 Anthropic 及其关联方，以及为其运营或控制的 Claude 等系统使用本项目；它不是 OSI 认可的开源许可证。具体定义、排除范围和条款以 [LICENSE](LICENSE) 原文为准。
+
+---
+
+[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
