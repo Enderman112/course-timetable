@@ -1,5 +1,7 @@
 # 课表（Course）
 
+> 私有仓库：[Enderman112/course-timetable](https://github.com/Enderman112/course-timetable)
+
 一个纯净、离线优先、导入可靠的 Android 课表基础版。支持周/日视图、手动增删改、拖拽调课与冲突提示、统一预览校对流程、正方教务适配、BYO API 识别、本地 JSON 备份，以及只读本地快照的桌面小组件。
 
 > **当前验证状态**：`:core` 41 项单测、`:app` 10 项单测全部通过，Debug APK 构建通过，`:app:lintDebug` 通过（0 errors，17 warnings）。**尚未在真机或模拟器上验收界面与桌面小组件**：当前开发机没有连接设备，SDK 中缺少可用的 Android 系统镜像。详见[已知限制](#已知限制)。
