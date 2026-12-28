@@ -92,10 +92,7 @@ fun ZhengWebScreen(
     var notice by remember { mutableStateOf<String?>(null) }
 
     val closeAndClear: () -> Unit = {
-        runCatching {
-            CookieManager.getInstance().removeAllCookies(null)
-            CookieManager.getInstance().flush()
-        }
+        clearWebViewCookies()
         webView?.stopLoading()
         onBack()
     }
@@ -244,10 +241,7 @@ fun ZhengWebScreen(
                     onRelease = { released ->
                         released.stopLoading()
                         released.destroy()
-                        runCatching {
-                            CookieManager.getInstance().removeAllCookies(null)
-                            CookieManager.getInstance().flush()
-                        }
+                        clearWebViewCookies()
                         if (webView === released) webView = null
                     },
                 )
@@ -337,6 +331,15 @@ fun ZhengWebScreen(
                 }
             }
         }
+    }
+}
+
+private fun clearWebViewCookies() {
+    try {
+        CookieManager.getInstance().removeAllCookies(null)
+        CookieManager.getInstance().flush()
+    } catch (_: Exception) {
+        // Cookie cleanup is best-effort; leaving the import page must still work.
     }
 }
 

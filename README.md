@@ -6,7 +6,7 @@
 
 一个纯净、离线优先、导入可靠的 Android 课表基础版。支持周/日视图、手动增删改、拖拽调课与冲突提示、统一预览校对流程、正方教务适配、BYO API 识别、本地 JSON 备份，以及只读本地快照的桌面小组件。
 
-> **当前验证状态**：`:core` 46 项单测、`:data` 5 项单测全部通过，Debug APK 构建通过，`:data:lintDebug` 与 `:app:lintDebug` 通过（0 errors）。`app` 模块现在只保留表现层与 Android 宿主，不再包含 JVM 单测。**尚未在真机或模拟器上验收界面与桌面小组件**：当前开发机没有连接设备，SDK 中缺少可用的 Android 系统镜像；iOS 端只有 `iosApp/` 占位。详见[已知限制](#已知限制)。
+> **当前验证状态**：Kotlin 2.5.0 配套工具链升级后，`:core` 46 项单测、`:data` 5 项单测全部通过，Debug APK 构建通过，`:data:lintDebug` 与 `:app:lintDebug` 通过（0 errors）。`app` 模块现在只保留表现层与 Android 宿主，不再包含 JVM 单测。**尚未在真机或模拟器上验收界面与桌面小组件**：当前开发机没有连接设备，SDK 中缺少可用的 Android 系统镜像；iOS 端只有 `iosApp/` 占位。详见[已知限制](#已知限制)。
 
 ## 功能
 
@@ -295,9 +295,9 @@ WidgetSnapshotSyncer.syncNow → 快照落盘 + 更新小组件 + 重排本地�
 
 已验证环境：
 
-- macOS (arm64)，OpenJDK `17.0.21.1`，Gradle `9.9.4`，Android Gradle Plugin `9.5.3`，Kotlin `2.2.10`。
+- macOS (arm64)，OpenJDK `17.0.21.1`，Gradle `9.9.4`，Android Gradle Plugin `9.5.3`，Kotlin `2.5.0`，KSP `2.3.16`（2026-12-28 升级并复验）。
 - Android SDK Platform `37`（`compileSdk = 37`，`targetSdk = 37`，`minSdk = 26`）。
-- 依赖版本见 `gradle/libs.versions.toml`：Compose BOM `2025.12.01`、Material 3、Room `2.8.3`、DataStore `1.1.7`、Hilt `2.61`、OkHttp `5.1.0`、Jsoup `1.21.2` 等。小组件使用原生 AppWidget/RemoteViews（未使用 Glance）。
+- 依赖版本见 `gradle/libs.versions.toml`：Compose BOM `2025.12.01`、Material 3、Room `2.8.3`、DataStore `1.1.7`、Hilt `2.61`、OkHttp `5.1.0`、Jsoup `1.21.2` 等。`core` 额外以 `compileOnly` 声明 `org.jspecify:jspecify:1.0.0`，供 Kotlin 2.5 读取 Jsoup 的空值注解。小组件使用原生 AppWidget/RemoteViews（未使用 Glance）。
 
 在项目根目录：
 
@@ -318,6 +318,8 @@ echo 'sdk.dir=/path/to/Android/sdk' > local.properties
 
 已有本地 Gradle 9.9.4 且依赖缓存齐全时可离线构建：`./gradlew --offline :core:test :data:testDebugUnitTest :app:assembleDebug`。首次构建需要网络下载 Gradle 与 Maven 依赖。
 
+- **Kotlin 2.5 临时兼容措施**：Hilt `2.61` 暂时不能读取 Kotlin 2.5 的元数据（dagger#5415），因此 `app`、`data` 的 KSP classpath 约束了 `org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0`。Hilt 发布兼容版本后应移除该约束。
+- **官方兼容范围**：Kotlin `2.5.0` 的兼容表列出完全支持的上限为 Gradle `9.8.1` / AGP `9.4.1`；本项目保留最新稳定版 Gradle `9.9.4` / AGP `9.5.3`（调研时 AGP 9.6 仍为 RC），并在该组合上完成全量测试、lint 与 Debug 构建。AGP 9.6 稳定后应优先升级并复查兼容性。
 - **Android Studio**：用支持 AGP `9.5.3` / Gradle `9.9.4` 的近期版本打开仓库根目录，使用 JDK 17 或受支持的新版 JDK 同步。较旧的 Android Studio 可能提示插件版本不兼容；此时可先在命令行完成构建。
 - **构建产物**：`app/build/outputs/apk/debug/app-debug.apk`。本次交付的副本位于工作区 `artifacts/course-timetable-debug.apk`（`artifacts/` 被 Git 忽略，不推送到仓库）。
 - **安装**：连接设备后 `adb install -r artifacts/course-timetable-debug.apk`，或直接运行构建产物；设备需 Android 8.0（API 26）及以上。

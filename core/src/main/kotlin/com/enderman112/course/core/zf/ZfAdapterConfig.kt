@@ -3,6 +3,7 @@ package com.enderman112.course.core.zf
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
+import java.time.format.DateTimeParseException
 
 @Serializable
 data class ZfSelectors(
@@ -55,7 +56,9 @@ object ZfAdapterConfigLoader {
             "适配器入口地址必须是 http(s) URL"
         }
         require(config.timetablePath.isNotBlank()) { "适配器配置缺少课表页路径" }
-        runCatching { LocalDate.parse(config.firstWeekStartDate) }.getOrElse {
+        try {
+            LocalDate.parse(config.firstWeekStartDate)
+        } catch (_: DateTimeParseException) {
             throw IllegalArgumentException("适配器第一周起始日格式应为 yyyy-MM-dd")
         }
         require(config.timeoutSeconds in 5..120) { "适配器超时时间应在 5-120 秒" }

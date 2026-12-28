@@ -666,7 +666,11 @@ class AppViewModel @Inject constructor(
     }
 
     private suspend fun refreshWidgetQuietly() {
-        runCatching { widgetSyncer.syncNow() }
+        try {
+            widgetSyncer.syncNow()
+        } catch (_: Exception) {
+            // Widget refresh is best-effort; a failure must not block schedule edits.
+        }
     }
 
 }

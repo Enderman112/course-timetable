@@ -70,6 +70,11 @@ dependencies {
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    constraints {
+        // Hilt 2.61 lags behind Kotlin 2.5 metadata; remove once Hilt bundles kotlin-metadata-jvm 2.5+.
+        // https://github.com/google/dagger/issues/5415
+        ksp(libs.kotlin.metadata.jvm)
+    }
 
     implementation(libs.kotlinx.coroutines.android)
 }

@@ -33,7 +33,10 @@ class KeystoreApiKeyStore @Inject constructor(
 
     @Synchronized
     override fun clear() {
-        runCatching { prefs().edit().remove(KEY_API_KEY).commit() }
+        val cleared = runCatching { prefs().edit().remove(KEY_API_KEY).commit() }
+            .onFailure { Log.w(TAG, "Unable to clear encrypted API key", it) }
+            .getOrDefault(false)
+        if (!cleared) Log.w(TAG, "Unable to clear encrypted API key")
     }
 
     @Synchronized

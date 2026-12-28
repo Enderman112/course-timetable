@@ -29,7 +29,7 @@ object WidgetAlarmScheduler {
         val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || manager.canScheduleExactAlarms()
         // The widget itself is always rendered from the local snapshot. A failed alarm
         // permission check must never prevent that snapshot from being shown or saved.
-        runCatching {
+        try {
             if (exactAllowed) {
                 manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
             } else {
@@ -37,8 +37,12 @@ object WidgetAlarmScheduler {
                 // update period is the offline, no-special-permission fallback.
                 manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
             }
-        }.onFailure {
-            runCatching { manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent) }
+        } catch (_: RuntimeException) {
+            try {
+                manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+            } catch (_: RuntimeException) {
+                // Best effort: the widget still renders from the local snapshot.
+            }
         }
     }
 

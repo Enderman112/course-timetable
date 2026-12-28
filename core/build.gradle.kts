@@ -20,6 +20,8 @@ dependencies {
     api(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.jsoup)
+    // Kotlin 2.5 requires Jsoup's JSpecify nullness annotations on the compile classpath.
+    compileOnly(libs.jspecify)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
