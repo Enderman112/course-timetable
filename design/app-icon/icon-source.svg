@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!--
+    课表 App 图标 · 定稿（扁平化，Flat B 去时钟版）
+    1024×1024，RGB，满版无圆角；纯实色块，无渐变、无投影、无文字。
+    暖沙底 #F5E7D8 · 杏桃圆盘 #F9EFE3 · 奶油白卡片 #FFFCF7
+    深蓝青 #2F5F7A · 浅青格 #C5DFE3 · 暖珊瑚课程块 #D98463
+  -->
+  <defs>
+    <clipPath id="cardClip">
+      <rect x="196" y="152" width="632" height="720" rx="112"/>
+    </clipPath>
+  </defs>
+
+  <!-- 背景：暖沙色满版 + 居中杏桃圆盘 -->
+  <rect width="1024" height="1024" fill="#F5E7D8"/>
+  <circle cx="512" cy="512" r="414" fill="#F9EFE3"/>
+
+  <!-- 课表卡片 -->
+  <rect x="196" y="152" width="632" height="720" rx="112" fill="#FFFCF7"/>
+  <!-- 顶栏 -->
+  <g clip-path="url(#cardClip)">
+    <rect x="196" y="152" width="632" height="166" fill="#2F5F7A"/>
+  </g>
+  <!-- 两枚装订环（水平居中对称） -->
+  <rect x="419" y="110" width="38" height="128" rx="19" fill="#F5E7D8"/>
+  <rect x="567" y="110" width="38" height="128" rx="19" fill="#F5E7D8"/>
+
+  <!-- 课时网格：4 列 × 4 行，格 92、间距 30（列 x=283/405/527/649，行 y=366/488/610/732） -->
+  <!-- 浅青空课格 -->
+  <g fill="#C5DFE3">
+    <rect x="283" y="366" width="92" height="92" rx="28"/>
+    <rect x="527" y="366" width="92" height="92" rx="28"/>
+    <rect x="649" y="366" width="92" height="92" rx="28"/>
+    <rect x="283" y="488" width="92" height="92" rx="28"/>
+    <rect x="527" y="488" width="92" height="92" rx="28"/>
+    <rect x="649" y="488" width="92" height="92" rx="28"/>
+    <rect x="283" y="610" width="92" height="92" rx="28"/>
+    <rect x="405" y="610" width="92" height="92" rx="28"/>
+    <rect x="527" y="610" width="92" height="92" rx="28"/>
+    <rect x="405" y="732" width="92" height="92" rx="28"/>
+    <rect x="527" y="732" width="92" height="92" rx="28"/>
+    <rect x="649" y="732" width="92" height="92" rx="28"/>
+  </g>
+  <!-- 左下深蓝青格（视觉锚点） -->
+  <rect x="283" y="732" width="92" height="92" rx="28" fill="#2F5F7A"/>
+  <!-- 珊瑚色课程块：连上两节的竖条 + 单节格 -->
+  <rect x="405" y="366" width="92" height="214" rx="30" fill="#D98463"/>
+  <rect x="649" y="610" width="92" height="92" rx="28" fill="#D98463"/>
+</svg>

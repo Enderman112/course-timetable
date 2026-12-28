@@ -1,0 +1,105 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: course-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android-release:
+    name: Test and publish signed Android release
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-37.0 build-tools;36.0.0'
+          log-accepted-android-sdk-licenses: false
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Check tag, versions and release notes
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          APP_VERSION="$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)"
+          IOS_VERSION="$(sed -n "s/^ *'MARKETING_VERSION' => '\(.*\)',$/\1/p" iosApp/project.rb | head -n 1)"
+          echo "tag=$VERSION android=$APP_VERSION ios=$IOS_VERSION"
+          test -n "$APP_VERSION"
+          test -n "$IOS_VERSION"
+          test "$VERSION" = "$APP_VERSION"
+          test "$VERSION" = "$IOS_VERSION"
+          test -f "docs/releases/v${VERSION}.md"
+
+      - name: Prepare release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing release secret: $name"
+              exit 1
+            fi
+          done
+          mkdir -p .release
+          chmod 700 .release
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > .release/release.keystore
+          printf 'storeFile=.release/release.keystore\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD" > .release/signing.properties
+          chmod 600 .release/release.keystore .release/signing.properties
+
+      - name: Unit tests, lint and signed release build
+        run: ./gradlew --no-daemon :shared:jvmTest :data:testDebugUnitTest :data:lintDebug :app:lintDebug :app:assembleRelease
+
+      - name: Verify signed APK
+        run: |
+          set -euo pipefail
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          APK=app/build/outputs/apk/release/app-release.apk
+          test -f "$APK"
+          "$APKSIGNER" verify --verbose "$APK"
+
+      - name: Prepare release assets
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          mkdir -p release-artifacts
+          cp app/build/outputs/apk/release/app-release.apk "release-artifacts/course-timetable-${VERSION}.apk"
+          (cd release-artifacts && sha256sum "course-timetable-${VERSION}.apk" > "course-timetable-${VERSION}.apk.sha256")
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" release-artifacts/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "课表 v${VERSION}" \
+            --notes-file "docs/releases/v${VERSION}.md" \
+            --verify-tag

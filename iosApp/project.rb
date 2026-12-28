@@ -22,6 +22,8 @@ Dir.glob(File.join(root, 'CourseApp', '*.swift')).sort.each do |path|
   ref = app_group.new_file(File.basename(path))
   app.add_file_references([ref])
 end
+assets_ref = app_group.new_file('Assets.xcassets')
+app.add_resources([assets_ref])
 
 widget_group = project.main_group.new_group('CourseWidget', 'CourseWidget')
 widget_ref = widget_group.new_file('CourseWidget.swift')
@@ -63,6 +65,8 @@ apply(app, shared.merge(
   'INFOPLIST_FILE' => 'Config/CourseApp-Info.plist',
   'CODE_SIGN_ENTITLEMENTS' => 'Config/CourseApp.entitlements',
   'TARGETED_DEVICE_FAMILY' => '1,2',
+  'ASSETCATALOG_COMPILER_APPICON_NAME' => 'AppIcon',
+  'ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME' => 'AccentColor',
 ))
 
 apply(widget, shared.merge(

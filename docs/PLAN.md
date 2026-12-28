@@ -303,5 +303,6 @@ WebView 在每次 `onPageFinished` 注入页面助手：当 html/body 或门户 
 | P16 KMP 化 | 把 `core` 迁为 `shared`（保留原包名），加入 `iosArm64`/`iosSimulatorArm64` 目标；用 `kotlinx-datetime 0.9.1`、`Ksoup 0.2.6` 替换 `java.time`/Jsoup；Android `data`/`app` 改用共享模块；新增 Swift 友好桥 `SharedBridge` | `:shared:jvmTest`、`:data:testDebugUnitTest`、`:app:compileDebugKotlin`、`:shared:linkDebugFrameworkIosSimulatorArm64`、`:shared:linkDebugFrameworkIosArm64` 通过 | 完成 |
 | P17 iOS 原生 MVP | `iosApp`：SwiftUI 周/日视图、课程增删改与拖拽冲突、三档间距、多课表/多作息版本、学校名称、统一导入校对、文件/粘贴/BYO/教务 WKWebView、JSON 备份、适配帮助、Keychain、App Group JSON 持久化；`CourseWidget`：现在/下一节与整周课表 WidgetKit 扩展 | `xcodebuild` 以 arm64 模拟器 SDK 静态编译链接 App + Widget 成功（`BUILD SUCCEEDED`）；共享逻辑由 55 项 JVM 单测覆盖 | 完成静态构建；本机 `simctl` 缺失，未运行模拟器/真机/XCUITest |
 | P18 暂缓项 | 考试、考试倒计时、本地通知与 SwiftData | 按用户 2026-12-28 确认暂不在本版实现 | 延后 |
+| P19 图标与 1.0.0 Release | Flat B 应用图标接入 Android / iOS；Android Release 签名配置；tag 触发的签名 Release APK 工作流；发布说明与版本升级规则 | shared 55 / data 12 单测、lint 0 errors、`assembleRelease` 与签名校验通过；GitHub Release `v1.0.0` 上传 APK 与 SHA-256 | 进行中：图标已接入并验证编译，发布流程见 `docs/RELEASING.md` |
 
 边界与限制已记录在 `README.md` 与 `iosApp/README.md`：Android 与 iOS 各自使用本地存储实现，不共享数据文件；iOS 端目前只有湖州师范大学适配配置；BYO 真实联网与截图识别未验收；模拟器/真机运行测试仍待 CoreSimulator 修复。

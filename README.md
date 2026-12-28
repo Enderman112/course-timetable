@@ -3,10 +3,11 @@
 > 仓库：[Enderman112/course-timetable](https://github.com/Enderman112/course-timetable)
 
 [![CI](https://github.com/Enderman112/course-timetable/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/Enderman112/course-timetable/actions/workflows/android.yml)
+[![Release](https://img.shields.io/github/v/release/Enderman112/course-timetable?display_name=tag)](https://github.com/Enderman112/course-timetable/releases)
 
 一个纯净、离线优先、导入可靠的 Android + iOS 课表 App。支持周/日视图、手动增删改、拖拽调课与冲突提示、统一预览校对流程、正方教务适配、BYO API 识别、本地 JSON 备份、多套课表版本与多套作息版本（新建、复制、编辑、切换、删除），以及只读本地快照的桌面小组件。每个课表版本可保存学校名称并在首页标题展示。核心模型、周次、冲突、导入校对、解析与设置版本规则统一放在 KMP `shared` 模块，由 Android 和 iOS 共同使用。
 
-> **当前验证状态**：KMP `:shared` 的 55 项 JVM 单测、`:data` 的 12 项 Android 单测通过，Android Debug APK 构建与 `:data:lintDebug`、`:app:lintDebug`（0 errors）通过；iOS `CourseApp` + `CourseWidget` 已在 Xcode 27.3 / iOS Simulator SDK 27.3（arm64）下完成静态编译与链接（`BUILD SUCCEEDED`）。**Android 17（API 37）模拟器**已人工验收周/日视图、课程增删改、时间/拖拽冲突、三档间距与七列同屏、长教室/长备注完整显示、多课表与多作息版本、学校名称、导入预览/确认、主题、教务 WebView 门户/登录/EnUES 自动跳转、校内 HTTP 白名单与两种桌面小组件。**iOS 端**实现了 SwiftUI 课表/日视图、课程编辑、统一导入校对、文件/粘贴/BYO/教务 WebView、多课表与多作息、JSON 备份、Keychain、适配帮助、App Group 快照和“现在/下一节”+“整周课表”WidgetKit 扩展；本机 CoreSimulator 工具损坏，尚未做 iOS 运行时/真机验收，也尚未完成真实教务账号登录后的课表读取验收。[已知限制](#已知限制)列出了当前边界。
+> **当前验证状态**：KMP `:shared` 的 55 项 JVM 单测、`:data` 的 12 项 Android 单测通过，Android Debug APK 构建与 `:data:lintDebug`、`:app:lintDebug`（0 errors）通过；iOS `CourseApp` + `CourseWidget` 已在 Xcode 27.3 / iOS Simulator SDK 27.3（arm64）下完成静态编译与链接（`BUILD SUCCEEDED`）。**Android 17（API 37）模拟器**已人工验收周/日视图、课程增删改、时间/拖拽冲突、三档间距与七列同屏、长教室/长备注完整显示、多课表与多作息版本、学校名称、导入预览/确认、主题、教务 WebView 门户/登录/EnUES 自动跳转、校内 HTTP 白名单与两种桌面小组件。**iOS 端**实现了 SwiftUI 课表/日视图、课程编辑、统一导入校对、文件/粘贴/BYO/教务 WebView、多课表与多作息、JSON 备份、Keychain、适配帮助、App Group 快照和“现在/下一节”+“整周课表”WidgetKit 扩展；Android 与 iOS 均已接入 Flat B 应用图标。本机 CoreSimulator 工具损坏，尚未做 iOS 运行时/真机验收，也尚未完成真实教务账号登录后的课表读取验收。[已知限制](#已知限制)列出了当前边界。
 
 ## 功能
 
@@ -377,7 +378,7 @@ xcodebuild -project iosApp/CourseTimetable.xcodeproj -scheme CourseApp \
 - **Kotlin 2.5 临时兼容措施**：Hilt `2.61` 暂时不能读取 Kotlin 2.5 的元数据（dagger#5415），因此 `app`、`data` 的 KSP classpath 约束了 `org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0`。Hilt 发布兼容版本后应移除该约束。
 - **官方兼容范围**：Kotlin `2.5.0` 的兼容表列出完全支持的上限为 Gradle `9.8.1` / AGP `9.4.1`；本项目保留最新稳定版 Gradle `9.9.4` / AGP `9.5.3`（调研时 AGP 9.6 仍为 RC），并在该组合上完成全量测试、lint 与 Debug 构建。AGP 9.6 稳定后应优先升级并复查兼容性。
 - **Android Studio**：用支持 AGP `9.5.3` / Gradle `9.9.4` 的近期版本打开仓库根目录，使用 JDK 17 或受支持的新版 JDK 同步。较旧的 Android Studio 可能提示插件版本不兼容；此时可先在命令行完成构建。
-- **构建产物**：`app/build/outputs/apk/debug/app-debug.apk`。本次交付的副本位于工作区 `artifacts/course-timetable-debug.apk`（`artifacts/` 被 Git 忽略，不推送到仓库）。
+- **构建产物**：Debug 为 `app/build/outputs/apk/debug/app-debug.apk`（本工作区副本 `artifacts/course-timetable-debug.apk`）；Android Release 由 GitHub Release 工作流生成带签名的 `course-timetable-X.Y.Z.apk` 与 `.sha256`。本地签名配置位于被 Git 忽略的 `.release/`，详见 [docs/RELEASING.md](docs/RELEASING.md)。
 - **安装**：连接设备后 `adb install -r artifacts/course-timetable-debug.apk`，或直接运行构建产物；设备需 Android 8.0（API 26）及以上。
 - 本次验证时工作区位于 OneDrive 同步目录，Gradle 直接执行受到文件写入限制，因此测试与构建是在临时目录副本中设置 `GRADLE_USER_HOME` 完成的；仓库源码本身没有为此做特殊改动。正常本地磁盘目录不受影响。
 
@@ -416,6 +417,8 @@ GitHub Actions 工作流位于 `.github/workflows/android.yml`（名称已改为
 
 当前 CI 结果见顶部徽章或仓库的 Actions 页面。
 
+发布由独立工作流 `.github/workflows/release.yml` 处理：推送形如 `vX.Y.Z` 的 tag 时，校验 Android / iOS 版本号与 tag 及发布说明一致，注入发布签名，执行单测、lint、`assembleRelease` 与 `apksigner verify`，然后创建 GitHub Release 并上传 APK 与 SHA-256。版本升级规则与签名密钥管理见 [docs/RELEASING.md](docs/RELEASING.md)；iOS 源码随同一 tag 发布，不提供未经 Apple 签名的 IPA。
+
 ## 使用方式
 
 1. 首次打开 App：在“设置”中核对第一周起始日（默认取适配器配置的 `2026-09-07`，请按学校校历调整）、周起始日与节次作息。
@@ -447,10 +450,10 @@ GitHub Actions 工作流位于 `.github/workflows/android.yml`（名称已改为
 
 ## 下一步建议
 
-1. 修复本机 CoreSimulator 后在 iOS 模拟器/真机完整验收：登录 → 业务直通车 → SSO → 课表读取、文件/粘贴/BYO 导入、周/日视图与多版本、两种 WidgetKit 与 App Group 写入、深链与无障碍；补充 XCUITest/XCTest 与模拟器 UI 自动化。后续再按需要评估 SwiftData、考试/本地通知与 iOS 图标资源。
+1. 修复本机 CoreSimulator 后在 iOS 模拟器/真机完整验收：登录 → 业务直通车 → SSO → 课表读取、文件/粘贴/BYO 导入、周/日视图与多版本、两种 WidgetKit 与 App Group 写入、深链与无障碍；补充 XCUITest/XCTest 与模拟器 UI 自动化。后续再按需要评估 SwiftData 与考试/本地通知。
 2. 在真机（至少 Android 12/14 各一台）补做物理设备验收，重点覆盖登录后的正方页面读取、不同 ROM 的闹钟/联想与强行停止行为、重启恢复，并补充仪器化测试与截图。
 3. 用真实登录后的正方表格页与列表页样本回归 `huznu_zf.json`，确认校历 `firstWeekStartDate`、调/补课前缀与桌面小组件显示；补充列表页夹具。
-4. 在现有 CI 上增加依赖更新（Dependabot）与 Release 构建；添加签名配置前不要把 keystore 提交仓库。
+4. 已建立 `.github/workflows/release.yml` 并发布 `v1.0.0`（Android 签名 APK + SHA-256）；后续考虑添加 Dependabot 依赖更新，继续妥善离线备份 `.release/` 中的发布签名密钥。
 5. 接入真实 BYO 服务做提示词效果评估，补充 JSON 解析鲁棒性与多模态模型降级；如有需要再考虑本地 OCR，基础版保持手动回退。
 6. 后续迭代：版本归档/排序与包含全部版本、作息设置的完整备份导出，学期内子课表、从适配帮助反馈中沉淀第二所学校配置、小组件尺寸/字号与显示样式配置页，以及更细的闹钟权限引导。
 
