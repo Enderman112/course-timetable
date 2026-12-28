@@ -63,7 +63,7 @@ xcodebuild -project iosApp/CourseTimetable.xcodeproj -scheme CourseApp \
 工程默认 `IPHONEOS_DEPLOYMENT_TARGET = 18.0`，bundle id 为 `com.enderman112.course` / `com.enderman112.course.CourseWidget`，App Group 为 `group.com.enderman112.course`。在自己的设备/模拟器运行前：
 
 1. 在 Xcode 打开工程，为 App、Widget 选择自己的 Team 并同步修改 bundle id；entitlements 中的 App Group 需改成自己的唯一标识（或确保账号下可用），同时修改 `AppModel.swift` 的 `appGroup` 常量与 `project.rb`。
-2. 若用 Xcode 直接运行，让工程内 `Build Shared framework` 阶段调用 Gradle 生成 `Shared.framework`，或在 Xcode 设置 `FRAMEWORK_SEARCH_PATHS` 指向已构建的 `shared/build/bin/iosSimulatorArm64/debugFramework`（真机用 `iOS`/`iosArm64` 产物）。
+2. 若用 Xcode 直接运行，工程内 `Build Shared framework` 阶段会优先复用 `shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)/Shared.framework` 中比 `shared/src` 与 `shared/build.gradle.kts` 都新的预构建框架；没有可用预构建产物时才调用 Gradle 生成。网络不稳定时可先在终端用 Gradle 构建并用 `-Pkotlin.native.home=...` 指定本地 Kotlin/Native 工具链，或在 Xcode 设置 `FRAMEWORK_SEARCH_PATHS` 指向已构建的 `shared/build/bin/iosSimulatorArm64/debugFramework`（真机用 `shared/build/bin/iosArm64/debugFramework`）。
 3. 修复 CoreSimulator 后可在 Xcode 选模拟器运行并构建 Widget；当前本机 `simctl` 缺失，无法启动模拟器。
 
 CI 中的 `ios` job（`.github/workflows/android.yml`）执行上述 Gradle、工程生成与 `xcodebuild` 静态构建；未包含签名、模拟器运行或 UI 自动化测试。

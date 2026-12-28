@@ -373,7 +373,7 @@ xcodebuild -project iosApp/CourseTimetable.xcodeproj -scheme CourseApp \
   SKIP_SHARED_BUILD=1 ARCHS=arm64 ONLY_ACTIVE_ARCH=YES build
 ```
 
-已有本地 Gradle 9.9.4 且依赖缓存齐全时可离线构建 Android：`./gradlew --offline :shared:jvmTest :data:testDebugUnitTest :app:assembleDebug`。首次构建需要网络下载 Gradle、Maven 依赖；首次 Kotlin/Native 构建还需下载对应工具链。Xcode 工程也可直接用 Xcode 打开，但需先构建好 `Shared.framework`；工程内的 `Build Shared framework` 阶段也可调用 Gradle（本机验证时使用 `SKIP_SHARED_BUILD=1` 指向预构建框架）。
+已有本地 Gradle 9.9.4 且依赖缓存齐全时可离线构建 Android：`./gradlew --offline :shared:jvmTest :data:testDebugUnitTest :app:assembleDebug`。首次构建需要网络下载 Gradle、Maven 依赖；首次 Kotlin/Native 构建还需下载对应工具链。Xcode 工程可直接打开：`Build Shared framework` 阶段会在 `shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)/Shared.framework` 存在且不旧于 `shared/src` 与 `shared/build.gradle.kts` 时直接复用该预构建框架；否则回退调用 Gradle（也可用 `SKIP_SHARED_BUILD=1` 指向预构建框架）。修改共享 Kotlin 代码后需要可用的 Java/网络/缓存重新生成框架。
 
 - **Kotlin 2.5 临时兼容措施**：Hilt `2.61` 暂时不能读取 Kotlin 2.5 的元数据（dagger#5415），因此 `app`、`data` 的 KSP classpath 约束了 `org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0`。Hilt 发布兼容版本后应移除该约束。
 - **官方兼容范围**：Kotlin `2.5.0` 的兼容表列出完全支持的上限为 Gradle `9.8.1` / AGP `9.4.1`；本项目保留最新稳定版 Gradle `9.9.4` / AGP `9.5.3`（调研时 AGP 9.6 仍为 RC），并在该组合上完成全量测试、lint 与 Debug 构建。AGP 9.6 稳定后应优先升级并复查兼容性。

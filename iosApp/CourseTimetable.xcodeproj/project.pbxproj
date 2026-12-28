@@ -293,7 +293,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "if [ \"${SKIP_SHARED_BUILD:-0}\" = \"1\" ]; then\n  echo \"Skipping Shared framework build (SKIP_SHARED_BUILD=1)\"\n  exit 0\nfi\ncd \"${SRCROOT}/..\"\n./gradlew :shared:embedAndSignAppleFrameworkForXcode\n";
+			shellScript = "if [ \"${SKIP_SHARED_BUILD:-0}\" = \"1\" ]; then\n  echo \"Skipping Shared framework build (SKIP_SHARED_BUILD=1)\"\n  exit 0\nfi\nPREBUILT=\"${SRCROOT}/../shared/build/xcode-frameworks/${CONFIGURATION}/${SDK_NAME}/Shared.framework/Shared\"\nif [ -f \"$PREBUILT\" ] && [ -z \"$(find \"${SRCROOT}/../shared/src\" \"${SRCROOT}/../shared/build.gradle.kts\" -type f -newer \"$PREBUILT\" -print -quit 2>/dev/null)\" ]; then\n  echo \"Using up-to-date prebuilt Shared.framework: $PREBUILT\"\n  exit 0\nfi\ncd \"${SRCROOT}/..\"\n./gradlew :shared:embedAndSignAppleFrameworkForXcode\n";
 		};
 		DAEEC76E876FD518DA32D5AB /* Build Shared framework */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -311,7 +311,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "if [ \"${SKIP_SHARED_BUILD:-0}\" = \"1\" ]; then\n  echo \"Skipping Shared framework build (SKIP_SHARED_BUILD=1)\"\n  exit 0\nfi\ncd \"${SRCROOT}/..\"\n./gradlew :shared:embedAndSignAppleFrameworkForXcode\n";
+			shellScript = "if [ \"${SKIP_SHARED_BUILD:-0}\" = \"1\" ]; then\n  echo \"Skipping Shared framework build (SKIP_SHARED_BUILD=1)\"\n  exit 0\nfi\nPREBUILT=\"${SRCROOT}/../shared/build/xcode-frameworks/${CONFIGURATION}/${SDK_NAME}/Shared.framework/Shared\"\nif [ -f \"$PREBUILT\" ] && [ -z \"$(find \"${SRCROOT}/../shared/src\" \"${SRCROOT}/../shared/build.gradle.kts\" -type f -newer \"$PREBUILT\" -print -quit 2>/dev/null)\" ]; then\n  echo \"Using up-to-date prebuilt Shared.framework: $PREBUILT\"\n  exit 0\nfi\ncd \"${SRCROOT}/..\"\n./gradlew :shared:embedAndSignAppleFrameworkForXcode\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

@@ -88,6 +88,11 @@ def add_shared_script(target)
       echo "Skipping Shared framework build (SKIP_SHARED_BUILD=1)"
       exit 0
     fi
+    PREBUILT="${SRCROOT}/../shared/build/xcode-frameworks/${CONFIGURATION}/${SDK_NAME}/Shared.framework/Shared"
+    if [ -f "$PREBUILT" ] && [ -z "$(find "${SRCROOT}/../shared/src" "${SRCROOT}/../shared/build.gradle.kts" -type f -newer "$PREBUILT" -print -quit 2>/dev/null)" ]; then
+      echo "Using up-to-date prebuilt Shared.framework: $PREBUILT"
+      exit 0
+    fi
     cd "${SRCROOT}/.."
     ./gradlew :shared:embedAndSignAppleFrameworkForXcode
   SH
