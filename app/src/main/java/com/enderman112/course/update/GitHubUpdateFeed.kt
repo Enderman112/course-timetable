@@ -25,7 +25,7 @@ class GitHubUpdateFeed(
     private val client: OkHttpClient = defaultHttpClient(),
     apiBaseUrl: String = "https://api.github.com",
     private val owner: String = "Enderman112",
-    private val repo: String = "course-timetable-releases",
+    private val repo: String = "course-timetable",
     private val userAgent: String = "CourseTimetable-Android",
 ) {
     private val apiBase = apiBaseUrl.trimEnd('/')

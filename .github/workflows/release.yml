@@ -94,36 +94,24 @@ jobs:
           sha256sum "$APK" | awk '{print $1}' > "${APK}.sha256"
           cat "${APK}.sha256"
 
-      - name: Checkout public release repository
-        uses: actions/checkout@v7
-        with:
-          repository: Enderman112/course-timetable-releases
-          ref: main
-          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
-          fetch-depth: 0
-          path: release-target
-
-      - name: Mirror release bundle to public repository
+      - name: Create GitHub Release in this repository
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           VERSION="${GITHUB_REF_NAME#v}"
-          DEST="release-target/releases/v${VERSION}"
-          mkdir -p "$DEST"
-          cp release-artifacts/* "$DEST/"
-          cp "docs/releases/v${VERSION}.md" "$DEST/release-notes.md"
-          cd release-target
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "releases/v${VERSION}"
-          if ! git diff --cached --quiet; then
-            git commit -m "release: v${VERSION}"
-            git push origin HEAD:main
+          APK="release-artifacts/course-timetable-${VERSION}.apk"
+          NOTES="docs/releases/v${VERSION}.md"
+          if gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release edit "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
+              --title "课表 ${GITHUB_REF_NAME}" --notes-file "${NOTES}" --latest
+            gh release upload "${GITHUB_REF_NAME}" "$APK" "${APK}.sha256" \
+              --repo "${GITHUB_REPOSITORY}" --clobber
           else
-            echo "Release bundle for v${VERSION} is already present"
-          fi
-          if git rev-parse -q --verify "refs/tags/v${VERSION}" >/dev/null; then
-            echo "Tag v${VERSION} already present"
-          else
-            git tag -a "v${VERSION}" -m "Course Timetable v${VERSION}"
-            git push origin "refs/tags/v${VERSION}"
+            gh release create "${GITHUB_REF_NAME}" "$APK" "${APK}.sha256" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --title "课表 ${GITHUB_REF_NAME}" \
+              --notes-file "${NOTES}" \
+              --latest \
+              --verify-tag
           fi

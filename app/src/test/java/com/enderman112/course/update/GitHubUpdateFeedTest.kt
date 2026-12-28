@@ -65,7 +65,7 @@ class GitHubUpdateFeedTest {
         assertEquals(sampleSha, update.sha256)
         assertTrue(update.apkUrl.endsWith("/download/course-timetable-1.0.2.apk"))
         val request = server.takeRequest()
-        assertEquals("/repos/Enderman112/course-timetable-releases/releases/latest", request.url.encodedPath)
+        assertEquals("/repos/Enderman112/course-timetable/releases/latest", request.url.encodedPath)
         assertEquals("CourseTimetable-Android/1.0.1", request.headers["User-Agent"])
         assertEquals("application/vnd.github+json", request.headers["Accept"])
     }
@@ -97,7 +97,7 @@ class GitHubUpdateFeedTest {
 
         assertEquals(sampleSha, update?.sha256)
         assertEquals(2, server.requestCount)
-        assertEquals("/repos/Enderman112/course-timetable-releases/releases/latest", server.takeRequest().url.encodedPath)
+        assertEquals("/repos/Enderman112/course-timetable/releases/latest", server.takeRequest().url.encodedPath)
         assertEquals("/download/course-timetable-1.0.2.apk.sha256", server.takeRequest().url.encodedPath)
     }
 
@@ -174,7 +174,7 @@ class GitHubUpdateFeedTest {
         tagName = "v1.0.2",
         title = "v1.0.2",
         notes = "",
-        releaseUrl = "https://github.com/Enderman112/course-timetable-releases/releases/tag/v1.0.2",
+        releaseUrl = "https://github.com/Enderman112/course-timetable/releases/tag/v1.0.2",
         apkUrl = url,
         apkSizeBytes = sampleApk.size.toLong(),
         sha256 = sampleSha,
@@ -202,7 +202,7 @@ class GitHubUpdateFeedTest {
             """{"name":"course-timetable-$version.apk.sha256","browser_download_url":"$base/course-timetable-$version.apk.sha256","size":64,"digest":null}"""
         } else null
         val assets = listOfNotNull(apk.takeIf { includeApk }, checksum).joinToString(",")
-        val json = """{"tag_name":"$tag","name":"$name","body":"$body","html_url":"https://github.com/Enderman112/course-timetable-releases/releases/tag/$tag","draft":$draft,"prerelease":$prerelease,"assets":[$assets]}"""
+        val json = """{"tag_name":"$tag","name":"$name","body":"$body","html_url":"https://github.com/Enderman112/course-timetable/releases/tag/$tag","draft":$draft,"prerelease":$prerelease,"assets":[$assets]}"""
         return MockResponse.Builder().code(200).addHeader("Content-Type", "application/json").body(json).build()
     }
 }
