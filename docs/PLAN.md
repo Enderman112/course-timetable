@@ -1,15 +1,15 @@
 # 课表 App 基础版实施方案
 
-> 状态：基础版已实现，并已按 `app → data → core` 分层；工具链已升级到 Kotlin `2.5.0` / KSP `2.3.16`（Gradle `9.9.4`、AGP `9.5.3`），JVM 单元测试（core 46 + data 5）、Debug 构建与 `data` / `app` 的 `lintDebug`（0 errors）复验通过，已配置 GitHub Actions CI、MITNC-1.0 许可证与 DSH 徽章。`iosApp/` 只是 SwiftUI 占位，core 仍为 Kotlin/JVM、尚未迁为 KMP；尚未在真机/模拟器上验收界面与桌面小组件。实际运行、测试和已知限制见根目录 `README.md`。
+> 状态：基础版已实现，并已按 `app → data → core` 分层；工具链已升级到 Kotlin `2.5.0` / KSP `2.3.16`（Gradle `9.9.4`、AGP `9.5.3`），JVM 单元测试（core 46 + data 5）、Debug 构建与 `data` / `app` 的 `lintDebug`（0 errors）复验通过，已配置 GitHub Actions CI、MITNC-1.0 许可证与 DSH 徽章。`iosApp/` 只是 SwiftUI 占位，core 仍为 Kotlin/JVM、尚未迁为 KMP。**已在 Android 17（API 37）模拟器上完成一轮人工验收**（含课表七列同屏与三档间距、学校选择与 WebView 登录页显示、两种桌面小组件以及断网/结束进程场景）；尚未在物理真机上验收，真实教务账号登录后的页面读取、真实 BYO 在线调用与开机广播也未验收。实际运行、测试和已知限制见根目录 `README.md`。
 
 ## 1. 范围与约束
 
 - 单课表、单学期、离线优先；Android 8.0（API 26）及以上。
-- 周视图 / 日视图、课程增删改、拖拽移动、冲突提示、节次作息、周起始日、主题、JSON 数据迁移。
+- 周视图 / 日视图、课程增删改、拖拽移动、冲突提示、节次作息、周起始日、主题、课表间距与 JSON 数据迁移；周视图支持紧凑 / 标准 / 宽松三档间距并始终七列同屏，紧凑档可在常见手机一屏显示全部 12 节。
 - 所有导入先进入内存草稿和校对页；只有用户确认后才调用统一的落库入口。
 - 首个适配器：湖州师范大学正方教务（表格页 + 列表页）。解析器只认识 `ZfAdapterConfig`；登录入口、课表路径、第一周、选择器和字段标签都在配置里。
 - BYO API：OpenAI Chat Completions 兼容；默认 DeepSeek `deepseek-flash`，可配置自定义 baseUrl/model；API Key 经 Android Keystore 加密后存储。
-- 小组件：原生 `AppWidgetProvider` + `RemoteViews`，只读本地快照，不发起网络请求。
+- 小组件：原生 `AppWidgetProvider` + `RemoteViews`，只读本地快照，不发起网络请求；提供“现在/下一节”（4×2）与“整周课表”（4×4）两种类型。
 - 非目标：社交、成绩、推送运营、批量学校适配、本地 OCR 模型、完整 iOS 实现（本轮只留 `iosApp/` 占位与 core 端口边界）、多学期/多课表。
 - UI 文案：标题即功能，状态最多一行，只展示必要的错误与操作；不使用营销词、感叹号或破折号后的长解释。
 
@@ -112,6 +112,7 @@ Course/
 | `first_week_start` | 第一周起始日 ISO 字符串；未设置时使用适配器 `firstWeekStartDate`（当前 `2026-09-07`） |
 | `week_start` | 周起始日 1..7，默认周一 |
 | `theme` | `SYSTEM` / `LIGHT` / `DARK` |
+| `timetable_spacing` | `COMPACT` / `STANDARD` / `RELAXED`，默认 `STANDARD`；控制周视图行高、列间距、卡片留白与字号 |
 | `periods` | `List<PeriodTime>` JSON，默认 12 节 |
 | `api_preset` | `DEEPSEEK` / `CUSTOM` |
 | `api_base_url` | 默认 `https://api.deepseek.com` |
@@ -122,7 +123,7 @@ Course/
 
 ### 3.4 小组件快照
 
-`WidgetSnapshot(schemaVersion=1, semesterName, firstWeekStart, weekStart, periods, courses, savedAtEpochMs)` 序列化后写入独立 `widget_snapshot` SharedPreferences。App 进程内观察 Room + DataStore，发生变化就重写快照并触发 widget 刷新；断开网络或进程被杀后仍从磁盘读取。
+`WidgetSnapshot(schemaVersion=1, semesterName, firstWeekStart, weekStart, periods, courses, savedAtEpochMs)` 序列化后写入独立 `widget_snapshot` SharedPreferences。App 进程内观察 Room + DataStore，发生变化就重写快照并刷新两种小组件（现在/下一节、整周课表）；断开网络或进程被杀后仍从磁盘读取。
 
 ## 4. 关键接口
 
@@ -273,6 +274,8 @@ Room 单事务写入 → 快照更新 → 小组件刷新
 - 周计算：`weekStartOf` 把周起始日纳入计算，`floorDiv(天数, 7)+1`；第一周起始日默认为 2026-09-07（周一）。
 - 小组件状态：`current` 为当前时间处于起止节次内的课程；`next` 为之后最早开始的课程；同格多课时按开始节次、名称稳定排序。
 - 刷新：`nextUpdateAt` 返回当前课结束时间，否则下一节开始时间，否则次日零点。`AlarmManager` 只做本地广播更新；系统授予精确闹钟权限时精确触发，否则使用 `setAndAllowWhileIdle`，并以 AppWidget 的 30 分钟周期更新兜底。开机、改时间、改时区时重排闹钟。
+- 周网格：七个星期列按可用宽度等分，不横向滚动；列间距与行高只由 `TimetableSpacing` 档位决定，不改变课表数据；`layoutLanes` 按重叠连通簇计算列数，仅在真正重叠的课程间分栏，同一格里并列课程各自使用完整列宽的等分。紧凑档在 448×997dp 模拟器上可一屏显示 7 天 × 12 节。
+- 整周小组件：读取与“现在/下一节”相同的 `widget_snapshot`；标题显示学期与当前周；按 `WeekCalculator.orderedDays` 的星期起始顺序绘制 7 列 × 全部节次。当前周有效课程在起始节显示课程名（同格多课以 `/` 连接），延续节只填课程背景色；每次更新先对容器 `removeAllViews` 再添加行，避免 AppWidgetHost 复用视图时出现重复网格；课程 ARGB 以 `Int` 重载与浅底混合成可读背景。
 
 ## 7. 分阶段任务与验收
 
@@ -282,10 +285,11 @@ Room 单事务写入 → 快照更新 → 小组件刷新
 | P1 core | 模型、周次、冲突、校对与导入协调器、正方解析器、BYO 结果解析与流程、快照解析 | `:core:test` 全绿，覆盖周次解析/单双周/冲突/预览不落库/解析器/快照/BYO 回退流程 | 完成，core 46 项通过 |
 | P2 数据层 | Room、DataStore、Repository、Keystore、OkHttp 客户端、文件与图片适配、Hilt 绑定 | `:data:testDebugUnitTest` 与 `:app:compileDebugKotlin` 通过 | 完成，相关实现与 Hilt 绑定位于 `:data`，data 5 项单测通过；连接真实 Keystore 的仪器化测试未做 |
 | P3 导入 | 统一 AppViewModel + ImportCoordinator、WebView 直连、文件/粘贴/JSON、BYO OkHttp 客户端、适配帮助 | BYO 失败回退与不泄漏测试通过 | 完成，5 项 core 流程测试与 5 项 data 客户端测试通过；真实 BYO 在线调用未执行 |
-| P4 UI | 首页周/日视图、拖拽与冲突弹窗、编辑器、导入页/校对页、设置各页 | 可安装启动，主要路径可操作 | 代码与编译完成；未在真机/模拟器上验收 |
-| P5 小组件 | 布局、Provider、闹钟、开机广播 | 模拟器桌面显示，断网/重启 App 后仍显示快照 | 代码与编译完成；缺少可用设备/系统镜像，未实机验收 |
+| P4 UI | 首页周/日视图、拖拽与冲突弹窗、编辑器、导入页/校对页、设置各页、七列同屏与三档间距 | 可安装启动，主要路径可操作 | 已在 Android 17 模拟器人工验收手动增删改、冲突、拖拽、粘贴导入、主题/节次/间距、学校选择、WebView 登录页；其余页面代码与编译完成，未做真机验收 |
+| P5 小组件 | 布局、Provider、闹钟、开机广播；现在/下一节（4×2）与整周课表（4×4） | 模拟器桌面显示，断网/结束后台进程仍显示快照 | 已在 Android 17 模拟器验收两种微件；现在/下一节通过断网 + 结束进程，整周微件验证了离线本地渲染、并入课程与重复刷新不重影；开机广播与物理设备未验收 |
 | P6 发布 | README（运行、测试、限制、下一步）、构建产物、GitHub 公开仓库、CI 与许可证 | `test`、`assembleDebug`、`lint` 与 CI 通过，代码已推送 | 完成：README、Debug APK、51 项单测、`lintDebug`（0 errors）、Android CI、MITNC-1.0 许可证与 DSH 徽章；仓库已公开 |
 | P7 iOS 准备分层 | core 收拢模型/用例/端口，Android 适配移入 `:data`，`:app` 保留表现层，添加 `iosApp/` SwiftUI 占位与迁移说明 | `app → data → core` 依赖方向清晰；core/data/app 单测与 Debug 构建通过 | 完成；core 仍为 JVM，KMP target、Xcode 工程与 iOS 实现留待后续 |
 | P8 工具链升级 | Kotlin `2.5.0`、KSP `2.3.16`，处理 Hilt 元数据与 Jsoup 空值注解兼容，消除 Kotlin 2.5 新编译警告 | 全量单测、两模块 lint、Debug 构建与 CI 通过 | 完成并复验；临时 KSP 约束与官方兼容范围说明见 README，Android CI 结果以 Actions 为准 |
+| P9 模拟器验收后增量 | 课表间距三档与七列同屏、WebView 登录页高度兜底、学校选择子页、周次切换修复、整周课表小组件 | 模拟器端到端操作通过，单测、lint 与 Debug 构建全绿 | 完成并实机（模拟器）验证；新增 UI 仍无仪器化测试，真机/其他 ROM 待补 |
 
-以上边界与限制已记录在 `README.md`：安卓系统可能延迟非精确本地闹钟；WebView 登录取决于学校页面本身的兼容性；粘贴文本仅支持约定的行格式；截图识别依赖所配置的 BYO 服务；当前没有真机验收。
+以上边界与限制已记录在 `README.md`：安卓系统可能延迟非精确本地闹钟；WebView 登录取决于学校页面本身的兼容性；粘贴文本仅支持约定的行格式；截图识别依赖所配置的 BYO 服务；目前只有 Android 17 模拟器人工验收，没有物理真机验收，也没有仪器化/UI 自动化测试。

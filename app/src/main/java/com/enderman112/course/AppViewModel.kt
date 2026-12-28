@@ -28,6 +28,7 @@ import com.enderman112.course.core.settings.ApiPreset
 import com.enderman112.course.core.settings.AppSettings
 import com.enderman112.course.core.settings.SettingsRepository
 import com.enderman112.course.core.settings.ThemeMode
+import com.enderman112.course.core.settings.TimetableSpacing
 import com.enderman112.course.core.zf.ZfAdapterConfig
 import com.enderman112.course.core.zf.ZfTimetableParser
 import com.enderman112.course.core.zf.AdaptationReportBuilder
@@ -75,7 +76,9 @@ class AppViewModel @Inject constructor(
     private val coordinator = ImportCoordinator(courseRepository)
     private val byoFlow = ByoImportFlow(byoRecognizer)
 
-    val adapterConfig: ZfAdapterConfig? by lazy { adapterConfigSource.config }
+    val adapterConfigs: List<ZfAdapterConfig> by lazy { adapterConfigSource.configs }
+    val adapterConfig: ZfAdapterConfig? get() = adapterConfigs.firstOrNull()
+    fun adapterById(id: String?): ZfAdapterConfig? = adapterConfigs.firstOrNull { it.id == id }
 
     val courses: StateFlow<List<Course>> = courseRepository.courses
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -528,6 +531,13 @@ class AppViewModel @Inject constructor(
     fun updateTheme(mode: ThemeMode) {
         viewModelScope.launch {
             runCatching { settingsRepository.updateTheme(mode) }
+                .onFailure { _message.value = "保存失败，请重试" }
+        }
+    }
+
+    fun updateTimetableSpacing(spacing: TimetableSpacing) {
+        viewModelScope.launch {
+            runCatching { settingsRepository.updateTimetableSpacing(spacing) }
                 .onFailure { _message.value = "保存失败，请重试" }
         }
     }

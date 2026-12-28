@@ -11,23 +11,39 @@ import com.enderman112.course.R
 import com.enderman112.course.core.model.weekdayLabel
 import com.enderman112.course.core.widget.ScheduledClass
 import com.enderman112.course.core.widget.ScheduleResolver
+import com.enderman112.course.core.widget.WidgetSnapshot
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 object WidgetUpdater {
     private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+    private val providerClasses = listOf(CourseWidgetProvider::class.java, CourseWeekWidgetProvider::class.java)
 
     fun updateAll(context: Context) {
         val manager = AppWidgetManager.getInstance(context) ?: return
-        val ids = manager.getAppWidgetIds(ComponentName(context, CourseWidgetProvider::class.java))
-        ids.forEach { updateWidget(context, manager, it) }
-    }
-
-    private fun updateWidget(context: Context, manager: AppWidgetManager, widgetId: Int) {
-        val views = RemoteViews(context.packageName, R.layout.widget_course)
         val snapshot = WidgetSnapshotStore.load(context)
         val now = LocalDateTime.now()
+        providerClasses.forEach { providerClass ->
+            val ids = manager.getAppWidgetIds(ComponentName(context, providerClass))
+            ids.forEach { widgetId ->
+                val views = if (providerClass == CourseWeekWidgetProvider::class.java) {
+                    WeekTimetableRenderer.render(context, snapshot, now)
+                } else {
+                    buildNowNext(context, snapshot, now)
+                }
+                manager.updateAppWidget(widgetId, views)
+            }
+        }
+    }
+
+    fun hasAnyWidgets(context: Context): Boolean {
+        val manager = AppWidgetManager.getInstance(context) ?: return false
+        return providerClasses.any { manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty() }
+    }
+
+    private fun buildNowNext(context: Context, snapshot: WidgetSnapshot?, now: LocalDateTime): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_course)
         val openApp = PendingIntent.getActivity(
             context,
             0,
@@ -52,7 +68,7 @@ object WidgetUpdater {
             views.setTextViewText(R.id.widget_current, formatCurrent(state.current, now.toLocalDate()))
             views.setTextViewText(R.id.widget_next, formatNext(state.next, now.toLocalDate()))
         }
-        manager.updateAppWidget(widgetId, views)
+        return views
     }
 
     private fun formatCurrent(current: List<ScheduledClass>, today: LocalDate): String {

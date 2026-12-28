@@ -94,7 +94,7 @@ fun ImportScreen(
     onReview: () -> Unit,
 ) {
     val busy by viewModel.importBusy.collectAsStateWithLifecycle()
-    val adapter = viewModel.adapterConfig
+    val schools = viewModel.adapterConfigs
     val fileLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
@@ -139,10 +139,10 @@ fun ImportScreen(
             ImportOptionCard(
                 icon = Icons.Rounded.Language,
                 title = "教务直连",
-                subtitle = if (adapter != null) {
-                    "${adapter.schoolName} · ${adapter.systemLabel}。在应用内登录并打开个人课表页后读取。"
-                } else {
-                    "未加载教务适配配置；可使用文件、用户 API 或手动添加。"
+                subtitle = when {
+                    schools.isEmpty() -> "未加载教务适配配置；可使用文件、用户 API 或手动添加。"
+                    schools.size == 1 -> "${schools.first().schoolName} · ${schools.first().systemLabel}。先选择学校，再进入应用内登录。"
+                    else -> "已适配 ${schools.size} 所学校。先选择学校，再进入应用内登录。"
                 },
                 onClick = onDirect,
             )

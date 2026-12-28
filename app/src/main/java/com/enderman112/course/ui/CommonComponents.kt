@@ -40,6 +40,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.enderman112.course.core.settings.TimetableSpacing
+
+fun timetableSpacingLabel(spacing: TimetableSpacing): String = when (spacing) {
+    TimetableSpacing.COMPACT -> "紧凑"
+    TimetableSpacing.STANDARD -> "标准"
+    TimetableSpacing.RELAXED -> "宽松"
+}
+
+fun timetableSpacingSummary(spacing: TimetableSpacing): String = when (spacing) {
+    TimetableSpacing.COMPACT -> "更小的行高和列间距，一屏能看完更多节次"
+    TimetableSpacing.STANDARD -> "默认的行高和间距"
+    TimetableSpacing.RELAXED -> "更大的行高、卡片留白和列间距"
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

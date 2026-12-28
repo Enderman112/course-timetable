@@ -5,9 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -36,6 +36,8 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +49,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,6 +76,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -85,6 +89,7 @@ import com.enderman112.course.core.model.WeekCalculator
 import com.enderman112.course.core.model.WeekSpec
 import com.enderman112.course.core.model.weekdayLabel
 import com.enderman112.course.core.settings.AppSettings
+import com.enderman112.course.core.settings.TimetableSpacing
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -118,7 +123,11 @@ fun HomeScreen(
     var viewMode by rememberSaveable { mutableStateOf("week") }
     var selectedWeek by rememberSaveable { mutableStateOf(currentWeek) }
     var selectedDay by rememberSaveable { mutableStateOf(today.dayOfWeek.value) }
-    LaunchedEffect(currentWeek) { selectedWeek = currentWeek }
+    var lastCurrentWeek by rememberSaveable { mutableIntStateOf(currentWeek) }
+    LaunchedEffect(currentWeek) {
+        if (selectedWeek == lastCurrentWeek) selectedWeek = currentWeek
+        lastCurrentWeek = currentWeek
+    }
 
     val weekDates = remember(selectedWeek, settings.firstWeekStart, settings.weekStart) {
         WeekCalculator.weekDates(selectedWeek, settings.firstWeekStart, settings.weekStart)
@@ -235,6 +244,12 @@ fun HomeScreen(
                 Spacer(Modifier.width(7.dp))
                 OutlineChip("日视图", selected = viewMode == "day", onClick = { viewMode = "day" })
                 Spacer(Modifier.weight(1f))
+                if (viewMode == "week") {
+                    TimetableSpacingMenu(
+                        current = settings.timetableSpacing,
+                        onSelect = viewModel::updateTimetableSpacing,
+                    )
+                }
                 if (selectedWeek != currentWeek) {
                     TextButton(
                         onClick = {
@@ -242,9 +257,9 @@ fun HomeScreen(
                             selectedDay = today.dayOfWeek.value
                         },
                     ) { Text("回到本周", style = MaterialTheme.typography.labelMedium) }
-                } else if (courses.isNotEmpty()) {
+                } else if (viewMode == "day" && courses.isNotEmpty()) {
                     Text(
-                        "长按课程可拖动",
+                        "周视图可长按拖动",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -401,13 +416,159 @@ private fun EmptyWeek(week: Int) {
     }
 }
 
-private data class LaidOutCourse(val course: Course, val lane: Int)
+private data class LaidOutCourse(val course: Course, val lane: Int, val laneCount: Int)
 private data class CourseDragState(
     val course: Course,
     val translation: Offset = Offset.Zero,
     val targetDay: Int? = null,
     val targetStart: Int? = null,
 )
+
+private data class WeekGridMetrics(
+    val rowHeight: Dp,
+    val headerHeight: Dp,
+    val axisWidth: Dp,
+    val columnGap: Dp,
+    val cardGap: Dp,
+    val laneGap: Dp,
+    val accentWidth: Dp,
+    val textPaddingH: Dp,
+    val textPaddingV: Dp,
+    val cornerRadius: Dp,
+    val nameFontSize: TextUnit,
+    val nameLineHeight: TextUnit,
+    val infoFontSize: TextUnit,
+    val infoLineHeight: TextUnit,
+    val axisNumberFontSize: TextUnit,
+    val axisNumberLineHeight: TextUnit,
+    val axisTimeFontSize: TextUnit,
+    val axisTimeLineHeight: TextUnit,
+    val dayTitleFontSize: TextUnit,
+    val dayTitleLineHeight: TextUnit,
+    val dateFontSize: TextUnit,
+    val dateLineHeight: TextUnit,
+    val tallNameLines: Int,
+)
+
+private fun weekGridMetrics(spacing: TimetableSpacing): WeekGridMetrics = when (spacing) {
+    TimetableSpacing.COMPACT -> WeekGridMetrics(
+        rowHeight = 52.dp,
+        headerHeight = 42.dp,
+        axisWidth = 30.dp,
+        columnGap = 1.dp,
+        cardGap = 1.dp,
+        laneGap = 1.dp,
+        accentWidth = 3.dp,
+        textPaddingH = 2.dp,
+        textPaddingV = 2.dp,
+        cornerRadius = 4.dp,
+        nameFontSize = 9.sp,
+        nameLineHeight = 11.sp,
+        infoFontSize = 7.sp,
+        infoLineHeight = 9.sp,
+        axisNumberFontSize = 13.sp,
+        axisNumberLineHeight = 15.sp,
+        axisTimeFontSize = 7.sp,
+        axisTimeLineHeight = 9.sp,
+        dayTitleFontSize = 12.sp,
+        dayTitleLineHeight = 14.sp,
+        dateFontSize = 8.sp,
+        dateLineHeight = 10.sp,
+        tallNameLines = 3,
+    )
+
+    TimetableSpacing.STANDARD -> WeekGridMetrics(
+        rowHeight = 68.dp,
+        headerHeight = 52.dp,
+        axisWidth = 36.dp,
+        columnGap = 2.dp,
+        cardGap = 2.dp,
+        laneGap = 1.dp,
+        accentWidth = 3.dp,
+        textPaddingH = 3.dp,
+        textPaddingV = 4.dp,
+        cornerRadius = 6.dp,
+        nameFontSize = 10.sp,
+        nameLineHeight = 12.sp,
+        infoFontSize = 8.sp,
+        infoLineHeight = 10.sp,
+        axisNumberFontSize = 14.sp,
+        axisNumberLineHeight = 16.sp,
+        axisTimeFontSize = 8.sp,
+        axisTimeLineHeight = 10.sp,
+        dayTitleFontSize = 12.sp,
+        dayTitleLineHeight = 14.sp,
+        dateFontSize = 9.sp,
+        dateLineHeight = 11.sp,
+        tallNameLines = 3,
+    )
+
+    TimetableSpacing.RELAXED -> WeekGridMetrics(
+        rowHeight = 82.dp,
+        headerHeight = 56.dp,
+        axisWidth = 40.dp,
+        columnGap = 4.dp,
+        cardGap = 3.dp,
+        laneGap = 2.dp,
+        accentWidth = 4.dp,
+        textPaddingH = 4.dp,
+        textPaddingV = 5.dp,
+        cornerRadius = 8.dp,
+        nameFontSize = 11.sp,
+        nameLineHeight = 14.sp,
+        infoFontSize = 9.sp,
+        infoLineHeight = 11.sp,
+        axisNumberFontSize = 15.sp,
+        axisNumberLineHeight = 18.sp,
+        axisTimeFontSize = 9.sp,
+        axisTimeLineHeight = 11.sp,
+        dayTitleFontSize = 13.sp,
+        dayTitleLineHeight = 16.sp,
+        dateFontSize = 10.sp,
+        dateLineHeight = 12.sp,
+        tallNameLines = 4,
+    )
+}
+
+@Composable
+private fun TimetableSpacingMenu(
+    current: TimetableSpacing,
+    onSelect: (TimetableSpacing) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { expanded = true }) {
+            Text(
+                "间距 · ${timetableSpacingLabel(current)}",
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            TimetableSpacing.entries.forEach { spacing ->
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(
+                                timetableSpacingLabel(spacing),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                timetableSpacingSummary(spacing),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    },
+                    onClick = {
+                        onSelect(spacing)
+                        expanded = false
+                    },
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun WeekGrid(
@@ -424,13 +585,13 @@ private fun WeekGrid(
     val periods = settings.periods
     val periodCount = periods.size
     val density = LocalDensity.current
-    val rowHeight = 70.dp
-    val axisWidth = 44.dp
-    val dayWidth = 128.dp
-    val headerHeight = 54.dp
+    val metrics = remember(settings.timetableSpacing) { weekGridMetrics(settings.timetableSpacing) }
+    val rowHeight = metrics.rowHeight
+    val axisWidth = metrics.axisWidth
+    val headerHeight = metrics.headerHeight
+    val columnGap = metrics.columnGap
     val rowHeightPx = with(density) { rowHeight.toPx() }
     val totalHeight = rowHeight * periodCount
-    val hScroll = rememberScrollState()
     val vScroll = rememberScrollState()
     val dayBounds = remember { mutableStateMapOf<Int, Rect>() }
     var dragState by remember { mutableStateOf<CourseDragState?>(null) }
@@ -442,16 +603,16 @@ private fun WeekGrid(
     }
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.45f
     val dividerColor = MaterialTheme.colorScheme.outlineVariant
-    val totalWidth = axisWidth + dayWidth * 7
 
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val dayWidth = ((maxWidth - axisWidth - columnGap * 7) / 7).coerceAtLeast(24.dp)
+        Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(headerHeight)
-                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                    .horizontalScroll(hScroll),
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow),
             ) {
                 Box(
                     modifier = Modifier
@@ -461,11 +622,16 @@ private fun WeekGrid(
                 ) {
                     Text(
                         "节次",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = metrics.dateFontSize,
+                            lineHeight = metrics.dateLineHeight,
+                        ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
                     )
                 }
-                orderedDays.forEach { day ->
+                Spacer(Modifier.width(columnGap))
+                orderedDays.forEachIndexed { index, day ->
                     val date = dateByDay[day]
                     val isToday = date == today
                     Column(
@@ -476,35 +642,36 @@ private fun WeekGrid(
                                 if (isToday) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
                                 else Color.Transparent,
                             )
-                            .padding(top = 6.dp),
+                            .padding(vertical = 3.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                weekdayLabel(day),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = if (isToday) MaterialTheme.colorScheme.onPrimaryContainer
-                                else MaterialTheme.colorScheme.onSurface,
-                            )
-                            if (isToday) {
-                                Spacer(Modifier.width(4.dp))
-                                StatusPill(
-                                    "今天",
-                                    container = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                                )
-                            }
-                        }
+                        Text(
+                            weekdayLabel(day),
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontSize = metrics.dayTitleFontSize,
+                                lineHeight = metrics.dayTitleLineHeight,
+                            ),
+                            fontWeight = if (isToday) FontWeight.Bold else FontWeight.SemiBold,
+                            color = if (isToday) MaterialTheme.colorScheme.onPrimaryContainer
+                            else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                        )
                         if (date != null) {
                             Text(
-                                "${date.monthValue}月${date.dayOfMonth}日",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (isToday) MaterialTheme.colorScheme.onPrimaryContainer
+                                if (isToday) "今天" else "${date.monthValue}/${date.dayOfMonth}",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = metrics.dateFontSize,
+                                    lineHeight = metrics.dateLineHeight,
+                                ),
+                                fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
+                                color = if (isToday) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
                             )
                         }
                     }
+                    if (index < orderedDays.lastIndex) Spacer(Modifier.width(columnGap))
                 }
             }
             Box(
@@ -512,12 +679,11 @@ private fun WeekGrid(
                     .fillMaxWidth()
                     .weight(1f)
                     .background(MaterialTheme.colorScheme.surface)
-                    .verticalScroll(vScroll)
-                    .horizontalScroll(hScroll),
+                    .verticalScroll(vScroll),
             ) {
                 Row(
                     modifier = Modifier
-                        .width(totalWidth)
+                        .fillMaxWidth()
                         .height(totalHeight),
                 ) {
                     Column(
@@ -536,25 +702,32 @@ private fun WeekGrid(
                             ) {
                                 Text(
                                     "$p",
-                                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Serif),
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFamily = FontFamily.Serif,
+                                        fontSize = metrics.axisNumberFontSize,
+                                        lineHeight = metrics.axisNumberLineHeight,
+                                    ),
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 if (period != null) {
                                     Text(
                                         formatMinute(period.startMinute),
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = metrics.axisTimeFontSize,
+                                            lineHeight = metrics.axisTimeLineHeight,
+                                        ),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontSize = 9.sp,
+                                        maxLines = 1,
                                     )
                                 }
                             }
                         }
                     }
-                    orderedDays.forEach { day ->
+                    Spacer(Modifier.width(columnGap))
+                    orderedDays.forEachIndexed { dayIndex, day ->
                         val date = dateByDay[day]
                         val isToday = date == today
-                        val laneCount = laidOutByDay[day]?.second ?: 1
-                        val dayCourses = laidOutByDay[day]?.first.orEmpty()
+                        val dayCourses = laidOutByDay[day].orEmpty()
                         Box(
                             modifier = Modifier
                                 .width(dayWidth)
@@ -577,12 +750,6 @@ private fun WeekGrid(
                                             strokeWidth = stroke,
                                         )
                                     }
-                                    drawLine(
-                                        color = dividerColor,
-                                        start = Offset(size.width, 0f),
-                                        end = Offset(size.width, size.height),
-                                        strokeWidth = stroke,
-                                    )
                                 },
                         ) {
                             dragState?.let { drag ->
@@ -590,25 +757,42 @@ private fun WeekGrid(
                                     val span = (drag.course.endPeriod - drag.course.startPeriod + 1).coerceAtLeast(1)
                                     Box(
                                         modifier = Modifier
-                                            .offset(x = 4.dp, y = rowHeight * (drag.targetStart - 1) + 4.dp)
-                                            .width(dayWidth - 8.dp)
-                                            .height(rowHeight * span - 8.dp)
-                                            .clip(MaterialTheme.shapes.small)
+                                            .offset(
+                                                x = metrics.cardGap,
+                                                y = rowHeight * (drag.targetStart - 1) + metrics.cardGap,
+                                            )
+                                            .width((dayWidth - metrics.cardGap * 2).coerceAtLeast(10.dp))
+                                            .height((rowHeight * span - metrics.cardGap * 2).coerceAtLeast(18.dp))
+                                            .clip(RoundedCornerShape(metrics.cornerRadius))
                                             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
-                                            .border(1.5.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small),
+                                            .border(
+                                                1.5.dp,
+                                                MaterialTheme.colorScheme.primary,
+                                                RoundedCornerShape(metrics.cornerRadius),
+                                            ),
                                     )
                                 }
                             }
+                            val innerWidth = (dayWidth - metrics.cardGap * 2).coerceAtLeast(10.dp)
                             dayCourses.forEach { item ->
                                 val course = item.course
                                 val isDragging = dragState?.course?.id == course.id
+                                val laneGapTotal = metrics.laneGap * (item.laneCount - 1)
+                                val cardWidth = (
+                                    (innerWidth - laneGapTotal) / item.laneCount
+                                    ).coerceAtLeast(10.dp)
                                 DraggableCourseCard(
                                     course = course,
-                                    x = 3.dp + (dayWidth - 6.dp) / laneCount * item.lane,
-                                    y = rowHeight * (course.startPeriod - 1) + 3.dp,
-                                    width = (dayWidth - 6.dp) / laneCount - 3.dp,
-                                    height = rowHeight * (course.endPeriod - course.startPeriod + 1) - 6.dp,
+                                    x = metrics.cardGap + (cardWidth + metrics.laneGap) * item.lane,
+                                    y = rowHeight * (course.startPeriod - 1) + metrics.cardGap,
+                                    width = cardWidth,
+                                    height = (
+                                        rowHeight * (course.endPeriod - course.startPeriod + 1) -
+                                            metrics.cardGap * 2
+                                        ).coerceAtLeast(18.dp),
                                     isDark = isDark,
+                                    metrics = metrics,
+                                    narrow = item.laneCount > 1,
                                     dragging = isDragging,
                                     translation = if (isDragging) dragState?.translation ?: Offset.Zero else Offset.Zero,
                                     onClick = { onEdit(course) },
@@ -657,6 +841,7 @@ private fun WeekGrid(
                                 )
                             }
                         }
+                        if (dayIndex < orderedDays.lastIndex) Spacer(Modifier.width(columnGap))
                     }
                 }
             }
@@ -680,22 +865,40 @@ private fun WeekGrid(
                 }
             }
         }
+        }
     }
 }
 
-private fun layoutLanes(courses: List<Course>): Pair<List<LaidOutCourse>, Int> {
+private fun layoutLanes(courses: List<Course>): List<LaidOutCourse> {
     val sorted = courses.sortedWith(compareBy({ it.startPeriod }, { it.endPeriod }, { it.name }))
-    val laneEnds = mutableListOf<Int>()
-    val placed = sorted.map { course ->
-        var lane = laneEnds.indexOfFirst { it < course.startPeriod }
-        if (lane < 0) {
-            laneEnds.add(0)
-            lane = laneEnds.size - 1
+    val placed = mutableListOf<LaidOutCourse>()
+    var index = 0
+    while (index < sorted.size) {
+        val cluster = mutableListOf(sorted[index])
+        var clusterEnd = sorted[index].endPeriod
+        var next = index + 1
+        while (next < sorted.size && sorted[next].startPeriod <= clusterEnd) {
+            cluster += sorted[next]
+            clusterEnd = maxOf(clusterEnd, sorted[next].endPeriod)
+            next++
         }
-        laneEnds[lane] = course.endPeriod
-        LaidOutCourse(course, lane)
+        val laneEnds = mutableListOf<Int>()
+        val clusterPlacements = cluster.map { course ->
+            var lane = laneEnds.indexOfFirst { it < course.startPeriod }
+            if (lane < 0) {
+                laneEnds.add(0)
+                lane = laneEnds.size - 1
+            }
+            laneEnds[lane] = course.endPeriod
+            course to lane
+        }
+        val laneCount = laneEnds.size.coerceAtLeast(1)
+        clusterPlacements.forEach { (course, lane) ->
+            placed += LaidOutCourse(course, lane, laneCount)
+        }
+        index = next
     }
-    return placed to laneEnds.size.coerceAtLeast(1)
+    return placed
 }
 
 @Composable
@@ -706,6 +909,8 @@ private fun DraggableCourseCard(
     width: Dp,
     height: Dp,
     isDark: Boolean,
+    metrics: WeekGridMetrics,
+    narrow: Boolean,
     dragging: Boolean,
     translation: Offset,
     onClick: () -> Unit,
@@ -724,6 +929,16 @@ private fun DraggableCourseCard(
     val container = base.copy(alpha = if (isDark) 0.30f else 0.16f).compositeOver(surface)
     val span = course.endPeriod - course.startPeriod + 1
     val durationLabel = formatCourseWeeks(course.weeks)
+    val accentWidth = if (narrow) 2.dp else metrics.accentWidth
+    val horizontalPadding = if (narrow) 1.5.dp else metrics.textPaddingH
+    val verticalPadding = if (narrow) 2.dp else metrics.textPaddingV
+    val nameMaxLines = when {
+        narrow -> if (span >= 2) 5 else 2
+        span >= 2 -> metrics.tallNameLines
+        else -> 1
+    }
+    val nameFontSize = if (narrow) 8.sp else metrics.nameFontSize
+    val nameLineHeight = if (narrow) 10.sp else metrics.nameLineHeight
 
     Surface(
         modifier = Modifier
@@ -762,7 +977,7 @@ private fun DraggableCourseCard(
                 )
             }
             .clickable(onClick = onClick),
-        shape = MaterialTheme.shapes.small,
+        shape = RoundedCornerShape(metrics.cornerRadius),
         color = container,
         border = BorderStroke(1.dp, base.copy(alpha = 0.45f)),
         tonalElevation = 0.dp,
@@ -770,63 +985,78 @@ private fun DraggableCourseCard(
         Row(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
-                    .width(4.dp)
+                    .width(accentWidth)
                     .fillMaxHeight()
                     .background(base),
             )
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 6.dp, vertical = 5.dp),
+                    .padding(horizontal = horizontalPadding, vertical = verticalPadding),
             ) {
                 Text(
                     course.name.ifBlank { "未命名课程" },
-                    style = MaterialTheme.typography.labelMedium.copy(lineHeight = 15.sp),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontSize = nameFontSize,
+                        lineHeight = nameLineHeight,
+                    ),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = if (span >= 2) 2 else 1,
+                    maxLines = if (narrow) 1 else nameMaxLines,
+                    softWrap = !narrow,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (course.room.isNotBlank()) {
-                    Text(
-                        "@${course.room}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (span >= 2) {
-                    Spacer(Modifier.height(3.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        if (course.scheduleType != ScheduleType.REGULAR) {
-                            StatusPill(
-                                scheduleTypeShort(course.scheduleType) + "课",
-                                container = base.copy(alpha = 0.22f),
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                            )
+                if (!narrow) {
+                    if (course.room.isNotBlank()) {
+                        Text(
+                            "@${course.room}",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = metrics.infoFontSize,
+                                lineHeight = metrics.infoLineHeight,
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (span >= 2) {
+                        Spacer(Modifier.height(metrics.cardGap))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            if (course.scheduleType != ScheduleType.REGULAR) {
+                                StatusPill(
+                                    scheduleTypeShort(course.scheduleType) + "课",
+                                    container = base.copy(alpha = 0.22f),
+                                    contentColor = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                            if (durationLabel.isNotBlank()) {
+                                Text(
+                                    durationLabel,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = metrics.infoFontSize,
+                                        lineHeight = metrics.infoLineHeight,
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
-                        if (durationLabel.isNotBlank()) {
+                        if (span >= 3 && course.teacher.isNotBlank()) {
                             Text(
-                                durationLabel,
-                                style = MaterialTheme.typography.labelSmall,
+                                course.teacher,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = metrics.infoFontSize,
+                                    lineHeight = metrics.infoLineHeight,
+                                ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                    }
-                    if (span >= 3 && course.teacher.isNotBlank()) {
-                        Text(
-                            course.teacher,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
                     }
                 }
             }
@@ -1078,7 +1308,7 @@ private fun DaySchedule(
 
 private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
-private fun formatMinute(minute: Int): String = LocalTime.ofSecondOfDay(minute.coerceIn(0, 86399).toLong()).format(timeFormatter)
+private fun formatMinute(minute: Int): String = LocalTime.ofSecondOfDay((minute.coerceIn(0, 1439) * 60).toLong()).format(timeFormatter)
 
 private fun courseTimeRange(periods: List<PeriodTime>, startPeriod: Int, endPeriod: Int): Pair<LocalTime, LocalTime>? {
     val start = periods.firstOrNull { it.period == startPeriod } ?: return null

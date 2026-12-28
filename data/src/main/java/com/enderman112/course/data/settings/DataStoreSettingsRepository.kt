@@ -10,6 +10,7 @@ import com.enderman112.course.core.settings.ApiPreset
 import com.enderman112.course.core.settings.AppSettings
 import com.enderman112.course.core.settings.SettingsRepository
 import com.enderman112.course.core.settings.ThemeMode
+import com.enderman112.course.core.settings.TimetableSpacing
 import com.enderman112.course.data.adapter.AdapterConfigSource
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -69,6 +70,12 @@ class DataStoreSettingsRepository @Inject constructor(
         }
     }
 
+    override suspend fun updateTimetableSpacing(spacing: TimetableSpacing) {
+        store.edit { prefs ->
+            prefs[Keys.TIMETABLE_SPACING] = spacing.name
+        }
+    }
+
     override suspend fun updateApiConfig(preset: ApiPreset, baseUrl: String, model: String) {
         store.edit { prefs ->
             prefs[Keys.API_PRESET] = preset.name
@@ -92,6 +99,9 @@ class DataStoreSettingsRepository @Inject constructor(
             apiPreset = prefs[Keys.API_PRESET]?.let { runCatching { ApiPreset.valueOf(it) }.getOrNull() } ?: defaults.apiPreset,
             apiBaseUrl = prefs[Keys.API_BASE_URL]?.takeIf { it.isNotBlank() } ?: defaults.apiBaseUrl,
             apiModel = prefs[Keys.API_MODEL]?.takeIf { it.isNotBlank() } ?: defaults.apiModel,
+            timetableSpacing = prefs[Keys.TIMETABLE_SPACING]?.let {
+                runCatching { TimetableSpacing.valueOf(it) }.getOrNull()
+            } ?: defaults.timetableSpacing,
         )
     }
 
@@ -110,5 +120,6 @@ class DataStoreSettingsRepository @Inject constructor(
         val API_PRESET = stringPreferencesKey("api_preset")
         val API_BASE_URL = stringPreferencesKey("api_base_url")
         val API_MODEL = stringPreferencesKey("api_model")
+        val TIMETABLE_SPACING = stringPreferencesKey("timetable_spacing")
     }
 }

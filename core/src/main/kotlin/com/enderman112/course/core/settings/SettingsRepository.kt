@@ -12,6 +12,7 @@ interface SettingsRepository {
     suspend fun updateFirstWeekStart(date: LocalDate)
     suspend fun updateWeekStart(isoDay: Int)
     suspend fun updateTheme(mode: ThemeMode)
+    suspend fun updateTimetableSpacing(spacing: TimetableSpacing)
     suspend fun updatePeriods(periods: List<PeriodTime>)
     suspend fun updateApiConfig(preset: ApiPreset, baseUrl: String, model: String)
 }

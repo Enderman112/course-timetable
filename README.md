@@ -4,21 +4,21 @@
 
 [![Android CI](https://github.com/Enderman112/course-timetable/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/Enderman112/course-timetable/actions/workflows/android.yml)
 
-一个纯净、离线优先、导入可靠的 Android 课表基础版。支持周/日视图、手动增删改、拖拽调课与冲突提示、统一预览校对流程、正方教务适配、BYO API 识别、本地 JSON 备份，以及只读本地快照的桌面小组件。
+一个纯净、离线优先、导入可靠的 Android 课表基础版。支持周/日视图、手动增删改、拖拽调课与冲突提示、统一预览校对流程、正方教务适配、BYO API 识别、本地 JSON 备份，以及只读本地快照的两种桌面小组件（现在/下一节、整周课表）。
 
-> **当前验证状态**：Kotlin 2.5.0 配套工具链升级后，`:core` 46 项单测、`:data` 5 项单测全部通过，Debug APK 构建通过，`:data:lintDebug` 与 `:app:lintDebug` 通过（0 errors）。`app` 模块现在只保留表现层与 Android 宿主，不再包含 JVM 单测。**尚未在真机或模拟器上验收界面与桌面小组件**：当前开发机没有连接设备，SDK 中缺少可用的 Android 系统镜像；iOS 端只有 `iosApp/` 占位。详见[已知限制](#已知限制)。
+> **当前验证状态**：Kotlin 2.5.0 配套工具链升级后，`:core` 46 项单测、`:data` 5 项单测全部通过，Debug APK 构建通过，`:data:lintDebug` 与 `:app:lintDebug` 通过（0 errors）。`app` 模块只保留表现层与 Android 宿主，不再包含 JVM 单测。**已在 Android 17（API 37）模拟器完成一轮人工验收**：手动增删改、冲突提示、拖拽、粘贴导入预览/确认、主题与节次设置、课表间距三档与紧凑档一屏 12 节、学校选择子页与 WebView 登录页、桌面小组件“现在/下一节”（含断网 + 结束进程）和“整周课表”（多课同格、重复刷新不重影）。真实教务账号登录后的课表抓取、真实 BYO 在线调用、物理设备与开机广播仍未验收；iOS 端只有 `iosApp/` 占位。详见[已知限制](#已知限制)。
 
 ## 功能
 
-- **首页**：周视图 / 日视图；上一周、下一周、回到本周；网格内课程按真实节次时间定位；当前课程与下一节课标记；点按课程编辑；长按课程进入拖拽移动，遇到冲突时先弹出冲突详情再决定是否移动。
+- **首页**：周视图 / 日视图；周视图始终将周一至周日七列同屏显示，提供紧凑 / 标准 / 宽松三档间距（在首页右上角或设置中切换），紧凑档在 448×997dp 模拟器上可一屏显示 12 节；上一周、下一周、回到本周；网格内课程按真实节次时间定位；当前课程与下一节课标记；点按课程编辑；长按课程进入拖拽移动，遇到冲突时先弹出冲突详情再决定是否移动。
 - **课程编辑**：课程名、教师、教室、备注、颜色、星期、起止节次、周次（单/双周、多段、如 `1-8,10-16双`、`1-3周(单),4-6周`）；调课/补课类型及原课周次、原课星期、原课节次。
 - **统一导入**：教务直连、文件导入、粘贴文本、用户 API 识别、手动添加五种入口；所有解析/识别结果只生成内存草稿，先进入校对页，用户确认后才写入数据库。
 - **校对页**：课程列表、无效项、重复项、时间冲突；逐项修改/删除、勾选要导入的课程；替换现有课表需二次确认；确认前不写库。
-- **教务适配器**：湖州师范大学正方教务（表格页 + 列表页）。登录方式、入口、课表页标记、第一周起始日、选择器、字段标签均在配置中，解析器不包含学校硬编码。
+- **教务适配器**：湖州师范大学正方教务（表格页 + 列表页）。登录方式、入口、课表页标记、第一周起始日、登录页选择器、字段标签均在配置中，解析器不包含学校硬编码；教务直连先进入学校选择子页。
 - **适配帮助**：为未适配学校生成脱敏后的 HTML + 系统类型 + 页面说明，可选附带用户确认过的截图，由用户通过系统分享面板提交；App 不自动上传。
 - **BYO API**：兼容 OpenAI Chat Completions；默认 DeepSeek `https://api.deepseek.com` + `deepseek-flash`；可配置自定义 `baseUrl` / `apiKey` / `model`。只发送可见课表表格文本或用户选择的一张截图，失败可重试或回退手动编辑。
-- **设置**：学期名称、第一周起始日、周起始日、主题、节次作息、BYO API、JSON 备份导出/导入、适配帮助。
-- **桌面小组件**：原生 `AppWidgetProvider` + `RemoteViews`，显示当前课程、下一节课和周次；只读本地快照，不发起网络请求。
+- **设置**：学期名称、第一周起始日、周起始日、主题、课表间距、节次作息、BYO API、JSON 备份导出/导入、适配帮助。
+- **桌面小组件**：原生 `AppWidgetProvider` + `RemoteViews`，提供两种类型：**现在/下一节**（4×2，显示当前课程、下一节课和周次）与**整周课表**（4×4，按星期起始日展示周一至周日 × 全部节次的整周网格；当前周有效课程显示在对应星期与节次，同格多课以 `/` 合并名称并延续到结束节）。两者都只读本地快照，不发起网络请求。
 
 ## 模块依赖
 
@@ -144,9 +144,9 @@ Android 平台实现全部在 `:data`，`app` 只保留 Compose 界面、导航�
 ### 持久化
 
 - **Room**：数据库 `course.db`，表 `courses`，字段与上表对应；DAO 支持 `observeAll`、`getAll`、`insert`、`update`、`deleteById`、`insertAll`、`clear`。`RoomCourseRepository.saveImported(courses, replaceExisting)` 在单个事务内完成“清空（可选）+ 批量插入”。当前 `version = 1`，尚无迁移。
-- **DataStore Preferences**：`course_settings`，键为 `semester_name`、`first_week_start`、`week_start`、`theme`、`periods`（JSON）、`api_preset`、`api_base_url`、`api_model`。未手动改过第一周起始日时，默认取适配器配置的 `firstWeekStartDate`。
+- **DataStore Preferences**：`course_settings`，键为 `semester_name`、`first_week_start`、`week_start`、`theme`、`timetable_spacing`、`periods`（JSON）、`api_preset`、`api_base_url`、`api_model`。未手动改过第一周起始日时，默认取适配器配置的 `firstWeekStartDate`。
 - **API Key**：`KeystoreApiKeyStore` 使用 Android Keystore 中的 AES256-GCM MasterKey 与 `EncryptedSharedPreferences` 保存密文，不进入 DataStore、Room、备份或日志；更换识别服务地址时必须重新输入 Key。
-- **小组件快照**：`WidgetSnapshot(schemaVersion=1, semesterName, firstWeekStart, weekStart, periods, courses, savedAtEpochMs)` 编码后写入 `widget_snapshot` SharedPreferences（`commit` 同步落盘）。新增/编辑/删除课程、拖拽移动、确认导入、保存节次后会主动同步；App 进程内同时监听 Room + DataStore 变化（150 ms 防抖）更新快照。
+- **小组件快照**：`WidgetSnapshot(schemaVersion=1, semesterName, firstWeekStart, weekStart, periods, courses, savedAtEpochMs)` 编码后写入 `widget_snapshot` SharedPreferences（`commit` 同步落盘）。新增/编辑/删除课程、拖拽移动、确认导入、保存节次后会主动同步；App 进程内同时监听 Room + DataStore 变化（150 ms 防抖）更新快照并刷新两种小组件。
 
 ## 关键接口
 
@@ -347,7 +347,7 @@ echo 'sdk.dir=/path/to/Android/sdk' > local.properties
 # BUILD SUCCESSFUL；core 46 tests / data 5 tests，failures=0 errors=0 skipped=0
 ```
 
-`./gradlew :data:lintDebug :app:lintDebug` 已通过（0 errors；`app` 16 warnings + 10 hints，`data` 2 warnings）；警告均为非阻塞项，报告在 `app/build/reports/lint-results-debug.html` 与 `data/build/reports/lint-results-debug.html`。未包含 Android Instrumentation/UI 测试；真实设备上的交互、通知权限与桌面小组件仍需人工验收。
+`./gradlew :data:lintDebug :app:lintDebug` 已通过（0 errors；`app` 48 条、`data` 2 条 warning，包含整周小组件小字号/文字资源与既有非阻塞提示）；报告在 `app/build/reports/lint-results-debug.html` 与 `data/build/reports/lint-results-debug.html`。未包含 Android Instrumentation/UI 自动化测试；目前有一轮 Android 17 模拟器人工验收记录（见“已知限制”），物理设备、真实教务账号登录与提示音/通知权限仍需人工验收。
 
 ## CI
 
@@ -363,18 +363,19 @@ GitHub Actions 工作流位于 `.github/workflows/android.yml`，在推送到 `m
 
 1. 首次打开 App：在“设置”中核对第一周起始日（默认取适配器配置的 `2026-09-07`，请按学校校历调整）、周起始日与节次作息。
 2. 首页右下角“导入课表”进入导入页，或“添加课程”直接手动录入。
-3. 教务直连：选择“教务直连”，在 WebView 中自行完成学校登录并打开个人课表页；检测到课表页后点击读取，解析结果进入校对页。若登录页或页面不可用，改用文件、粘贴文本、用户 API 或手动添加。
+3. 教务直连：选择“教务直连”，在学校选择页点选已适配学校，在 WebView 中自行完成学校登录并打开个人课表页；检测到课表页后点击读取，解析结果进入校对页。若登录页或页面不可用，改用文件、粘贴文本、用户 API 或手动添加。
 4. 文件导入：选择 `.html/.htm` 课表页、`.json` 备份或文本文件。粘贴文本：支持直接粘贴正方课表 HTML 或按 `课程名|星期|节次|周次|教师|教室|备注` 编写的文本行。
 5. 用户 API：可先在 BYO 配置中填写 DeepSeek 或自定义 OpenAI 兼容服务；再在导入页粘贴表格可见文字或选择截图，点击识别。识别失败可重试或用“手动编辑”回退。
 6. 校对页逐项检查并勾选；确认导入后返回首页。需要先清空旧课表时，在校对页切换“替换现有课表”并完成二次确认。
 7. 设置 → “导出 JSON 备份”可保存全部课程；“导入 JSON 备份”同样先进入校对页。
-8. 添加小组件：长按桌面 → 小组件 → 找到“课表”，拖到桌面。先打开一次 App 或完成一次导入，让本地快照生成。
+8. 添加小组件：长按桌面 → 小组件 → 找到“课表”，可选“现在/下一节”（4×2）或“整周课表”（4×4），拖到桌面。先打开一次 App 或完成一次导入，让本地快照生成。
 
 ## 已知限制
 
-- **未实机/模拟器验收**：本次只完成编译、JVM 单测与代码静态检查；界面布局、手势拖拽、WebView 实际登录流程、桌面小组件显示、开机/闹钟广播均未在设备上运行验证。首次真机测试应按上述使用方式逐条验收。
-- **未做仪器化/UI 测试**；自动验证目前只有 JVM 单元测试、Debug 构建与 lint 静态检查。
-- **小组件刷新时机依赖系统**：小组件内容始终读取本地快照；但“当前/下一节”的自动切换由 `AlarmManager` 本地闹钟 + 系统 AppWidget 更新共同驱动。非精确闹钟可能被 Android Doze 延迟，精确闹钟权限未授予时使用 `setAndAllowWhileIdle`；不同 ROM 的省电策略可能进一步延后刷新。App 被杀或断网不影响读取快照，但系统闹钟被清理时状态切换可能滞后，重新打开 App 或系统刷新后会恢复。未在真机上测试这些场景。
+- **设备验收范围**：已完成 Android 17（API 37）Pixel 风格模拟器的人工验收，覆盖首页周/日视图、课程增删改、时间/拖拽冲突、粘贴导入预览与确认、设置（主题/节次/课表间距）、学校选择页、教务登录页显示、桌面小组件显示与断网 + 结束后台进程。**尚未完成**：真实教务账号登录后的页面读取与解析、真实 BYO 在线调用、物理设备（含 Android 12/14）兼容性、开机广播与桌面重启后的自动恢复；也没有仪器化/UI 自动化测试。
+- **WebView 登录页适配**：学校统一身份认证页原先在 WebView 中因页面容器高度折叠只露出页头，现已通过适配器配置 `loginPageSelector` 注入高度兜底样式并启用宽视口，在模拟器上完整显示登录表单。该兜底只作用于配置的登录页容器；若学校改了登录页结构，或登录依赖旧版 WebView、银行/U盾插件、http 资源，仍需改用其他导入路径。未使用真实账号完成登录。
+- **小组件刷新时机依赖系统**：小组件内容始终读取本地快照，不依赖网络；“当前/下一节”的自动切换由 `AlarmManager` 本地闹钟 + 系统 AppWidget 更新共同驱动，整周课表只在数据同步或系统更新时重绘，不承担时刻切换。非精确闹钟可能被 Android Doze 延迟，精确闹钟权限未授予时使用 `setAndAllowWhileIdle`；不同 ROM 的省电策略可能进一步延后刷新。模拟器验证：断网并结束后台进程后，“现在/下一节”仍显示已保存内容；整周课表同样只读本地快照。**注意**：通过系统“强行停止”把应用置为 stopped 状态时，Pixel Launcher 会把小组件重置为加载占位，直到再次打开 App 才恢复；这是系统/桌面侧行为，App 无法在被强行停止时执行刷新，正常后台进程回收不受此影响。
+- **整周小组件显示范围**：4×4 微件使用固定的小字号在单屏展示 7 天 × 全部节次；同格多课名称以 `/` 合并，超长名称会省略，需点按微件回到 App 查看完整信息。它按当前周显示，非当前周或未配置节次时显示空网格；未对所有第三方桌面做适配验收。
 - **教务适配范围**：基础版仅内置当前学校正方教务；`loginMode` 当前只支持 `WEBVIEW_MANUAL`，`timetablePath` 只用于页面识别，不自动拼接 WebVPN 会话 URL；`timeoutSeconds` 当前只做配置校验，尚未强制 WebView 加载超时。列表页解析未用真实列表页样本验证。其他学校需按“适配帮助”提供脱敏材料后扩展配置/解析器。
 - **BYO 在线服务未实际联网验收**：真实 DeepSeek 调用取决于账号可用模型名、额度与网络；默认模型名由需求指定为 `deepseek-flash`，若服务端不识别需在设置中更换。截图识别依赖所选 BYO 模型的视觉能力；本地没有 OCR。识别结果仍需人工在校对页检查。
 - **WebView 兼容性**：部分学校登录页依赖旧版 WebView、银行/U盾插件、验证码或 http 资源，可能无法在 WebView 中登录；本 App 已禁止 http 跳转与混合内容，这类学校请改用文件/粘贴/BYO/手动路径。
@@ -387,11 +388,11 @@ GitHub Actions 工作流位于 `.github/workflows/android.yml`，在推送到 `m
 ## 下一步建议
 
 1. 按 [iosApp/README.md](iosApp/README.md) 推进 iOS：把 `core` 迁为 KMP（保留 JVM target 供 Android 与现有测试），替换 `java.time` 与 Jsoup，再创建 Xcode 工程接入占位与共享框架；按顺序实现 Keychain、URLSession 和 WidgetKit 端口。
-2. 在真机（至少 Android 12/14 各一台）完成 UI、WebView 登录、导入校对、拖拽冲突、桌面小组件断网/杀进程/重启场景验收，并补充仪器化测试与截图。
+2. 在真机（至少 Android 12/14 各一台）补做物理设备验收，重点覆盖登录后的正方页面读取、不同 ROM 的闹钟/联想与强行停止行为、重启恢复，并补充仪器化测试与截图。
 3. 用真实登录后的正方表格页与列表页样本回归 `huznu_zf.json`，确认校历 `firstWeekStartDate`、调/补课前缀与桌面小组件显示；补充列表页夹具。
 4. 在现有 CI 上增加依赖更新（Dependabot）与 Release 构建；添加签名配置前不要把 keystore 提交仓库。
 5. 接入真实 BYO 服务做提示词效果评估，补充 JSON 解析鲁棒性与多模态模型降级；如有需要再考虑本地 OCR，基础版保持手动回退。
-6. 后续迭代：多课表/多学期与 Room Migration、从适配帮助反馈中沉淀第二所学校配置、小组件配置页（选择显示当前/下一节样式）与更细的闹钟权限引导。
+6. 后续迭代：多课表/多学期与 Room Migration、从适配帮助反馈中沉淀第二所学校配置、小组件尺寸/字号与显示样式配置页，以及更细的闹钟权限引导。
 
 ## 许可证
 

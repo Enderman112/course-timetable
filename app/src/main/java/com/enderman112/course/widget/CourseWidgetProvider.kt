@@ -15,6 +15,6 @@ class CourseWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onDisabled(context: Context) {
-        WidgetAlarmScheduler.cancel(context)
+        if (!WidgetUpdater.hasAnyWidgets(context)) WidgetAlarmScheduler.cancel(context)
     }
 }

@@ -46,6 +46,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.enderman112.course.AppViewModel
 import com.enderman112.course.core.zf.ZfAdapterConfig
+import org.json.JSONObject
 import org.json.JSONTokener
 
 /**
@@ -57,11 +58,11 @@ import org.json.JSONTokener
 @Composable
 fun ZhengWebScreen(
     viewModel: AppViewModel,
+    adapter: ZfAdapterConfig?,
     onBack: () -> Unit,
     onReview: () -> Unit,
     onByoFallback: () -> Unit,
 ) {
-    val adapter = viewModel.adapterConfig
     if (adapter == null) {
         Scaffold(
             topBar = { PageTopBar(title = "教务直连", onBack = onBack) },
@@ -90,6 +91,12 @@ fun ZhengWebScreen(
     var canGoBack by remember { mutableStateOf(false) }
     var parsing by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
+    val loginFitScript = remember(adapter.loginPageSelector) {
+        adapter.loginPageSelector
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let(::buildLoginPageFitScript)
+    }
 
     val closeAndClear: () -> Unit = {
         clearWebViewCookies()
@@ -199,6 +206,9 @@ fun ZhengWebScreen(
                             settings.allowContentAccess = false
                             settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                             settings.javaScriptCanOpenWindowsAutomatically = false
+                            // School systems are often desktop pages; overview mode keeps wide tables visible.
+                            settings.useWideViewPort = true
+                            settings.loadWithOverviewMode = true
                             settings.setSupportZoom(true)
                             settings.builtInZoomControls = true
                             settings.displayZoomControls = false
@@ -222,6 +232,8 @@ fun ZhengWebScreen(
                                 override fun onPageFinished(view: WebView?, url: String?) {
                                     canGoBack = view?.canGoBack() == true
                                     detected = hasTimetableUrl(url, adapter)
+                                    // Some CAS login pages collapse an overflow:hidden wrapper to its logo height.
+                                    loginFitScript?.let { view?.evaluateJavascript(it, null) }
                                 }
                             }
                             webChromeClient = object : WebChromeClient() {
@@ -352,6 +364,16 @@ private fun hasTimetableUrl(url: String?, adapter: ZfAdapterConfig): Boolean {
         .substringAfterLast('/')
     val marker = fileName.substringBefore('_')
     return marker.isNotBlank() && url.contains(marker, ignoreCase = true)
+}
+
+/**
+ * Works around a school login page whose viewport-height container collapses to the logo height
+ * in WebView, clipping the absolutely positioned login form. The selector comes from the adapter
+ * asset, so other schools are unaffected and no school-specific selector lives in parser code.
+ */
+private fun buildLoginPageFitScript(selector: String): String {
+    val quotedSelector = JSONObject.quote(selector)
+    return """(function(){var selector=$quotedSelector;function fit(){var el=document.querySelector(selector);if(!el){return;}var h=window.innerHeight||document.documentElement.clientHeight||0;if(h<=0){return;}el.style.setProperty('height',h+'px','important');el.style.setProperty('min-height',h+'px','important');el.style.setProperty('overflow','auto','important');}fit();if(!window.__courseLoginFitBound){window.__courseLoginFitBound=true;window.addEventListener('resize',fit);window.addEventListener('orientationchange',fit);}})()"""
 }
 
 /** 只提取当前页面已渲染的 <table>，不提交任何表单，也不读取 Cookie。 */

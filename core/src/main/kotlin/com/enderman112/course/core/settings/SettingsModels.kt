@@ -9,6 +9,9 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 enum class ApiPreset { DEEPSEEK, CUSTOM }
 
+/** Week-grid density. Actual dimensions are provided by each UI layer. */
+enum class TimetableSpacing { COMPACT, STANDARD, RELAXED }
+
 data class AppSettings(
     val semesterName: String = "2026-2027 学年第 1 学期",
     val firstWeekStart: LocalDate = LocalDate.of(2026, 9, 7),
@@ -18,4 +21,5 @@ data class AppSettings(
     val apiPreset: ApiPreset = ApiPreset.DEEPSEEK,
     val apiBaseUrl: String = ByoDefaults.DEEPSEEK_BASE_URL,
     val apiModel: String = ByoDefaults.DEEPSEEK_MODEL,
+    val timetableSpacing: TimetableSpacing = TimetableSpacing.STANDARD,
 )

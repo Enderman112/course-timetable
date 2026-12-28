@@ -1,5 +1,6 @@
 package com.enderman112.course.ui
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,7 +33,8 @@ private object Routes {
     const val IMPORT = "import"
     const val IMPORT_PASTE = "import/paste"
     const val IMPORT_BYO = "import/byo"
-    const val IMPORT_DIRECT = "import/direct"
+    const val IMPORT_SCHOOLS = "import/schools"
+    const val IMPORT_DIRECT = "import/direct/{adapterId}"
     const val REVIEW = "review"
     const val SETTINGS = "settings"
     const val PERIODS = "periods"
@@ -40,6 +42,7 @@ private object Routes {
     const val ADAPT_HELP = "adapt_help"
     const val COURSE_EDIT = "course_edit/{courseId}"
     fun courseEdit(courseId: Long) = "course_edit/$courseId"
+    fun importDirect(adapterId: String) = "import/direct/${Uri.encode(adapterId)}"
 }
 
 /**
@@ -110,7 +113,7 @@ fun CourseNav() {
                     ImportScreen(
                         viewModel = viewModel,
                         onBack = goBack,
-                        onDirect = { navController.navigate(Routes.IMPORT_DIRECT) },
+                        onDirect = { navController.navigate(Routes.IMPORT_SCHOOLS) },
                         onPaste = { navController.navigate(Routes.IMPORT_PASTE) },
                         onByo = { navController.navigate(Routes.IMPORT_BYO) },
                         onManual = { navController.navigate(Routes.courseEdit(-1L)) },
@@ -118,9 +121,25 @@ fun CourseNav() {
                     )
                 }
 
-                composable(Routes.IMPORT_DIRECT) {
+                composable(Routes.IMPORT_SCHOOLS) {
+                    SchoolPickerScreen(
+                        schools = viewModel.adapterConfigs,
+                        onBack = goBack,
+                        onSchool = { school -> navController.navigate(Routes.importDirect(school.id)) },
+                        onAdaptHelp = { navController.navigate(Routes.ADAPT_HELP) },
+                        onByo = goByoFromDirect,
+                    )
+                }
+
+                composable(
+                    route = Routes.IMPORT_DIRECT,
+                    arguments = listOf(
+                        navArgument("adapterId") { type = NavType.StringType },
+                    ),
+                ) { entry ->
                     ZhengWebScreen(
                         viewModel = viewModel,
+                        adapter = viewModel.adapterById(entry.arguments?.getString("adapterId")),
                         onBack = goBack,
                         onReview = goReviewFromImport,
                         onByoFallback = goByoFromDirect,

@@ -39,6 +39,8 @@ data class ZfAdapterConfig(
     val timetablePath: String,
     val firstWeekStartDate: String,
     val timeoutSeconds: Int = 25,
+    /** Optional CSS selector for a school login page whose fixed-height container needs WebView correction. */
+    val loginPageSelector: String? = null,
     val selectors: ZfSelectors = ZfSelectors(),
     val fieldLabels: ZfFieldLabels = ZfFieldLabels(),
 )

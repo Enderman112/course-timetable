@@ -77,6 +77,7 @@ import com.enderman112.course.core.model.weekdayLabel
 import com.enderman112.course.core.byo.ByoDefaults
 import com.enderman112.course.core.settings.ApiPreset
 import com.enderman112.course.core.settings.ThemeMode
+import com.enderman112.course.core.settings.TimetableSpacing
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
@@ -173,6 +174,30 @@ fun SettingsScreen(
                             },
                             selected = settings.themeMode == mode,
                             onClick = { viewModel.updateTheme(mode) },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    "课表间距",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "周视图始终整屏显示周一到周日，可在这里调整行高、列间距与卡片留白。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TimetableSpacing.entries.forEach { spacing ->
+                        OutlineChip(
+                            text = timetableSpacingLabel(spacing),
+                            selected = settings.timetableSpacing == spacing,
+                            onClick = { viewModel.updateTimetableSpacing(spacing) },
                         )
                     }
                 }
