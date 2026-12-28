@@ -1,6 +1,6 @@
 # 课表 App 基础版实施方案
 
-> 状态：基础版已实现，并已按 `app → data → core` 分层；工具链已升级到 Kotlin `2.5.0` / KSP `2.3.16`（Gradle `9.9.4`、AGP `9.5.3`），JVM 单元测试（core 52 + data 12）、Debug 构建与 `data` / `app` 的 `lintDebug`（0 errors）复验通过，已配置 GitHub Actions CI、MITNC-1.0 许可证与 DSH 徽章。`iosApp/` 只是 SwiftUI 占位，core 仍为 Kotlin/JVM、尚未迁为 KMP。**已在 Android 17（API 37）模拟器上完成一轮人工验收**（含课表七列同屏与三档间距、学校选择与 WebView 登录页显示、两种桌面小组件、断网/结束进程场景，以及多课表/多作息版本的新建、复制、切换、删除与节数约束）；尚未在物理真机上验收，真实教务账号登录后的页面读取、真实 BYO 在线调用与开机广播也未验收。实际运行、测试和已知限制见根目录 `README.md`。
+> 状态：基础版已实现，并已按 `app → data → core` 分层；工具链已升级到 Kotlin `2.5.0` / KSP `2.3.16`（Gradle `9.9.4`、AGP `9.5.3`），JVM 单元测试（core 52 + data 12）、Debug 构建与 `data` / `app` 的 `lintDebug`（0 errors）复验通过，已配置 GitHub Actions CI、MITNC-1.0 许可证与 DSH 徽章。`iosApp/` 只是 SwiftUI 占位，core 仍为 Kotlin/JVM、尚未迁为 KMP。**已在 Android 17（API 37）模拟器上完成一轮人工验收**（含课表七列同屏与三档间距、学校选择、WebView 登录页与登录后门户空白修复、两种桌面小组件、断网/结束进程场景，以及多课表/多作息版本的新建、复制、切换、删除与节数约束）；尚未在物理真机上验收，本次修复后真实教务账号从门户进入课表读取的全链路、真实 BYO 在线调用与开机广播也未验收。实际运行、测试和已知限制见根目录 `README.md`。
 
 ## 1. 范围与约束
 
@@ -285,7 +285,7 @@ Room 单事务写入 → 快照更新 → 小组件刷新
 }
 ```
 
-解析器用 `selectors` 找表格和课程块，用 `fieldLabels` 匹配 `<p>` 的 tooltip 标题。真实 WebVPN 会话 URL 不写入配置或日志。`timetablePath` 的文件名段用于检测是否已到课表页；`loginMode` 当前仅支持 `WEBVIEW_MANUAL`，`timeoutSeconds` 当前仅做配置校验。
+解析器用 `selectors` 找表格和课程块，用 `fieldLabels` 匹配 `<p>` 的 tooltip 标题。真实 WebVPN 会话 URL 不写入配置或日志。`timetablePath` 的文件名段用于检测是否已到课表页；`loginMode` 当前仅支持 `WEBVIEW_MANUAL`，`timeoutSeconds` 当前仅做配置校验。WebView 在每次 `onPageFinished` 注入视口兜底：当 html/body 或门户 SPA 根容器高度折叠为 0 时，用 `window.innerHeight` 的像素值显式设置高度，并在 resize/orientationchange 时重算；同时按适配器 `loginPageSelector` 修复统一身份认证登录页容器。入口仍使用原 `https://webvpn.huznu.edu.cn/` 门户。
 
 ## 6. 冲突、周次与小组件
 
@@ -313,5 +313,6 @@ Room 单事务写入 → 快照更新 → 小组件刷新
 | P8 工具链升级 | Kotlin `2.5.0`、KSP `2.3.16`，处理 Hilt 元数据与 Jsoup 空值注解兼容，消除 Kotlin 2.5 新编译警告 | 全量单测、两模块 lint、Debug 构建与 CI 通过 | 完成并复验；临时 KSP 约束与官方兼容范围说明见 README，Android CI 结果以 Actions 为准 |
 | P9 模拟器验收后增量 | 课表间距三档与七列同屏、WebView 登录页高度兜底、学校选择子页、周次切换修复、整周课表小组件 | 模拟器端到端操作通过，单测、lint 与 Debug 构建全绿 | 完成并实机（模拟器）验证；新增 UI 仍无仪器化测试，真机/其他 ROM 待补 |
 | P10 多课表与多作息版本 | 课表版本新建/复制/编辑/切换/删除、作息版本新建/复制/编辑/切换/删除、Room v2 迁移、节数约束、日期输入归一化、版本测试 | core/data 单测、lint、Debug 构建与 Android 17 模拟器人工验收通过 | 完成：core 52 项、data 12 项全通过；模拟器验证了两版课表复制后各 8 门课隔离、日期全角归一化、作息复制/修改时间后小组件快照同步、节数不足时切换/删除被拒及替代切换；无仪器化测试与物理真机验收 |
+| P11 WebView 登录后空白修复 | 登录页与 WebVPN SPA 门户的像素级视口高度兜底；保留原门户入口 | 门户 DOM 与截图恢复显示；演示入口还原；单测、lint 与 Debug 构建通过 | 完成回归构建；复测仍需用户使用真实账号从原门户进入课表，不采集任何凭据 |
 
 以上边界与限制已记录在 `README.md`：安卓系统可能延迟非精确本地闹钟；WebView 登录取决于学校页面本身的兼容性；粘贴文本仅支持约定的行格式；截图识别依赖所配置的 BYO 服务；目前只有 Android 17 模拟器人工验收，没有物理真机验收，也没有仪器化/UI 自动化测试。

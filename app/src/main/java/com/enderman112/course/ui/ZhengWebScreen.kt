@@ -91,11 +91,8 @@ fun ZhengWebScreen(
     var canGoBack by remember { mutableStateOf(false) }
     var parsing by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
-    val loginFitScript = remember(adapter.loginPageSelector) {
-        adapter.loginPageSelector
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
-            ?.let(::buildLoginPageFitScript)
+    val viewportFitScript = remember(adapter.loginPageSelector) {
+        buildViewportFitScript(adapter.loginPageSelector)
     }
 
     val closeAndClear: () -> Unit = {
@@ -232,8 +229,8 @@ fun ZhengWebScreen(
                                 override fun onPageFinished(view: WebView?, url: String?) {
                                     canGoBack = view?.canGoBack() == true
                                     detected = hasTimetableUrl(url, adapter)
-                                    // Some CAS login pages collapse an overflow:hidden wrapper to its logo height.
-                                    loginFitScript?.let { view?.evaluateJavascript(it, null) }
+                                    // Work around collapsed viewport units on login and WebVPN SPA pages.
+                                    view?.evaluateJavascript(viewportFitScript, null)
                                 }
                             }
                             webChromeClient = object : WebChromeClient() {
@@ -367,13 +364,18 @@ private fun hasTimetableUrl(url: String?, adapter: ZfAdapterConfig): Boolean {
 }
 
 /**
- * Works around a school login page whose viewport-height container collapses to the logo height
- * in WebView, clipping the absolutely positioned login form. The selector comes from the adapter
- * asset, so other schools are unaffected and no school-specific selector lives in parser code.
+ * Android WebView can resolve `100vh` / percentage root heights to 0 on the school's CAS login
+ * page and on the WebVPN single-page portal, clipping the whole UI. Compute pixel heights from
+ * `window.innerHeight` instead, and only override the root when it collapsed. The optional login
+ * selector still comes from the adapter asset; no school-specific selector lives in parser code.
  */
-private fun buildLoginPageFitScript(selector: String): String {
-    val quotedSelector = JSONObject.quote(selector)
-    return """(function(){var selector=$quotedSelector;function fit(){var el=document.querySelector(selector);if(!el){return;}var h=window.innerHeight||document.documentElement.clientHeight||0;if(h<=0){return;}el.style.setProperty('height',h+'px','important');el.style.setProperty('min-height',h+'px','important');el.style.setProperty('overflow','auto','important');}fit();if(!window.__courseLoginFitBound){window.__courseLoginFitBound=true;window.addEventListener('resize',fit);window.addEventListener('orientationchange',fit);}})()"""
+private fun buildViewportFitScript(loginPageSelector: String?): String {
+    val quotedSelector = loginPageSelector
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?.let { JSONObject.quote(it) }
+        ?: "null"
+    return """(function(){var selector=$quotedSelector;function fit(){var h=window.innerHeight||document.documentElement.clientHeight||0;if(h<=0){return;}var root=document.documentElement,body=document.body;if(window.__courseViewportFixed||Math.round(root.getBoundingClientRect().height)===0||!body||Math.round(body.getBoundingClientRect().height)===0){window.__courseViewportFixed=true;root.style.setProperty('height',h+'px','important');root.style.setProperty('min-height',h+'px','important');if(body){body.style.setProperty('height',h+'px','important');body.style.setProperty('min-height',h+'px','important');}}if(selector){var el=document.querySelector(selector);if(el){el.style.setProperty('height',h+'px','important');el.style.setProperty('min-height',h+'px','important');el.style.setProperty('overflow','auto','important');}}}fit();setTimeout(fit,350);if(!window.__courseViewportFitBound){window.__courseViewportFitBound=true;window.addEventListener('resize',fit);window.addEventListener('orientationchange',fit);if(window.visualViewport){window.visualViewport.addEventListener('resize',fit);}}})()"""
 }
 
 /** 只提取当前页面已渲染的 <table>，不提交任何表单，也不读取 Cookie。 */
