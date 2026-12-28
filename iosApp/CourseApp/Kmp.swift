@@ -13,6 +13,12 @@ enum BridgeError: LocalizedError {
     }
 }
 
+enum AppInfo {
+    static var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "未知"
+    }
+}
+
 /// Thin Swift facade over the shared Kotlin JSON bridge. All course / week / conflict /
 /// import review / version rules stay in `shared`; only storage and UI live in Swift.
 enum Kmp {
@@ -267,7 +273,7 @@ enum Kmp {
     ) -> String {
         bridge.buildAdaptationReport(
             systemType: systemType, description: description, html: html,
-            screenshotIncluded: screenshotIncluded, appVersion: "1.0.0", nowText: nowText,
+            screenshotIncluded: screenshotIncluded, appVersion: AppInfo.version, nowText: nowText,
         )
     }
 }

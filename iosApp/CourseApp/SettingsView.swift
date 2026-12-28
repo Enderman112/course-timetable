@@ -174,7 +174,7 @@ struct SettingsHomeView: View {
                         CardSurface {
                             VStack(alignment: .leading, spacing: 5) {
                                 Text("课表 · 基础版").font(.system(size: 17, weight: .semibold))
-                                Text("版本 1.0.0 · 离线优先、本地存储").font(.system(size: 12)).foregroundStyle(.secondary)
+                                Text("版本 \(AppInfo.version) · 离线优先、本地存储").font(.system(size: 12)).foregroundStyle(.secondary)
                                 Text("已加载教务适配器：\(model.adapters.first?.schoolName ?? "暂无") · \(model.adapters.first?.systemLabel ?? "")。解析结果一律先校对再入库。")
                                     .font(.system(size: 12)).foregroundStyle(.secondary)
                                     .fixedSize(horizontal: false, vertical: true)
